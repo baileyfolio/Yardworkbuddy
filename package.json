@@ -1,0 +1,28 @@
+{
+  "name": "yardworkbuddy-calculator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Static yard and landscape materials calculator site",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/plus-jakarta-sans": "^6.0.1",
+    "geographiclib-geodesic": "^2.1.1",
+    "leaflet": "^1.9.4",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.21",
+    "@types/qrcode": "^1.5.6",
+    "typescript": "5.9",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}
