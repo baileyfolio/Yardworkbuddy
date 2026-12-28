@@ -11,6 +11,12 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, "index.html"),
         privacy: resolve(__dirname, "privacy/index.html"),
+        about: resolve(__dirname, "about/index.html"),
+        mulch: resolve(__dirname, "mulch-calculator/index.html"),
+        gravel: resolve(__dirname, "gravel-calculator/index.html"),
+        topsoil: resolve(__dirname, "topsoil-calculator/index.html"),
+        sod: resolve(__dirname, "sod-calculator/index.html"),
+        raisedBed: resolve(__dirname, "raised-bed-soil-calculator/index.html"),
       },
     },
   },

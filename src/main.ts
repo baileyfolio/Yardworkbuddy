@@ -40,6 +40,7 @@ import {
   type Zone,
 } from "./lib/zones";
 import { geocodeAddress, suggestAddresses, type AddressSuggestion } from "./lib/geocode";
+import { resolveInitialCalculator } from "./lib/defaultCalculator";
 import { TraceMap, type DraftInfo } from "./map/traceMap";
 
 const CALC_TITLES: Record<CalcId, string> = {
@@ -59,7 +60,7 @@ interface AppState {
 }
 
 const state: AppState = {
-  calc: "mulch",
+  calc: resolveInitialCalculator(document.body.dataset.defaultCalculator, null),
   zones: [],
   settings: structuredClone(DEFAULT_SETTINGS),
   selectedZoneId: null,
@@ -72,7 +73,7 @@ let shareNotice = "";
   const decoded = decodeShareHash(window.location.hash);
   if (decoded) {
     if (decoded.ok) {
-      state.calc = decoded.state.calc;
+      state.calc = resolveInitialCalculator(document.body.dataset.defaultCalculator, decoded.state.calc);
       state.zones = decoded.state.zones;
       state.settings = decoded.state.settings;
       shareNotice = "Shared calculation loaded.";

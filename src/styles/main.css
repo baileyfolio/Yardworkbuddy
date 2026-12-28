@@ -938,6 +938,12 @@ input[type="range"] {
   margin-top: 8px;
   font-size: 0.85rem;
   color: var(--ink-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.footer-links a {
+  color: inherit;
 }
 
 .toast {
