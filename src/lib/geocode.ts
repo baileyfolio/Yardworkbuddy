@@ -97,30 +97,89 @@ function jsonpRequest(url: string, timeoutMs: number): Promise<unknown> {
 }
 
 /** Build the POST request init for the same-origin proxy (exported for tests). */
-export function buildProxyRequestInit(address: string, signal?: AbortSignal): RequestInit {
+export function buildProxyRequestInit(address: string, signal?: AbortSignal, magicKey?: string): RequestInit {
+  const body: { address: string; magicKey?: string } = { address };
+  if (magicKey) body.magicKey = magicKey;
   return {
     method: "POST",
     signal,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ address }),
+    body: JSON.stringify(body),
     credentials: "same-origin",
     referrerPolicy: "no-referrer",
   };
 }
 
-async function proxyRequest(address: string, timeoutMs: number): Promise<unknown> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(siteConfig.geocoder.proxyPath, buildProxyRequestInit(address, controller.signal));
-    if (!res.ok) throw new Error(`proxy ${res.status}`);
-    return await res.json();
-  } finally {
-    window.clearTimeout(timer);
+export const GEOCODE_RETRY_BACKOFF_MS = [250, 600] as const;
+const RETRYABLE_STATUS = new Set([502, 503, 504]);
+
+export interface GeocodeRetryOptions {
+  /** Extra attempts after the first try. Default 2 (3 attempts total). */
+  retries?: number;
+  backoffMs?: readonly number[];
+  sleep?: (ms: number) => Promise<void>;
+  fetchImpl?: typeof fetch;
+}
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function isAbortError(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { name?: unknown }).name === "AbortError";
+}
+
+function isNetworkError(err: unknown): boolean {
+  return err instanceof TypeError;
+}
+
+class HttpStatusError extends Error {
+  status: number;
+  constructor(status: number) {
+    super(`proxy ${status}`);
+    this.status = status;
   }
 }
 
-export async function geocodeAddress(raw: string): Promise<GeocodeOutcome> {
+async function proxyRequest(
+  address: string,
+  timeoutMs: number,
+  magicKey: string | undefined,
+  options: GeocodeRetryOptions,
+): Promise<unknown> {
+  const retries = options.retries ?? 2;
+  const backoff = options.backoffMs ?? GEOCODE_RETRY_BACKOFF_MS;
+  const sleep = options.sleep ?? defaultSleep;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  let attempt = 0;
+  for (;;) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetchImpl(siteConfig.geocoder.proxyPath, buildProxyRequestInit(address, controller.signal, magicKey));
+      if (!res.ok) throw new HttpStatusError(res.status);
+      return await res.json();
+    } catch (err) {
+      const retryable =
+        !isAbortError(err) &&
+        (isNetworkError(err) || (err instanceof HttpStatusError && RETRYABLE_STATUS.has(err.status)));
+      if (!retryable || attempt >= retries) throw err;
+      const wait = backoff[Math.min(attempt, backoff.length - 1)] ?? 250;
+      attempt += 1;
+      await sleep(wait);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+export async function geocodeAddress(
+  raw: string,
+  magicKey?: string,
+  options: GeocodeRetryOptions = {},
+): Promise<GeocodeOutcome> {
   const v = validateAddress(raw);
   if (!v.ok) return { status: "invalid", message: v.message };
   const g = siteConfig.geocoder;
@@ -128,7 +187,7 @@ export async function geocodeAddress(raw: string): Promise<GeocodeOutcome> {
   try {
     let data: unknown;
     if (g.mode === "proxy") {
-      data = await proxyRequest(v.address, g.timeoutMs);
+      data = await proxyRequest(v.address, g.timeoutMs, magicKey, options);
     } else {
       data = await jsonpRequest(`${g.endpoint}?${query}`, g.timeoutMs);
     }
@@ -138,5 +197,53 @@ export async function geocodeAddress(raw: string): Promise<GeocodeOutcome> {
       status: "error",
       message: "Address lookup is unavailable right now. You can still pan the map or enter dimensions manually.",
     };
+  }
+}
+
+export interface AddressSuggestion {
+  text: string;
+  magicKey: string;
+}
+
+export function parseSuggestResponse(data: unknown): AddressSuggestion[] {
+  if (typeof data !== "object" || data === null) return [];
+  const list = (data as { suggestions?: unknown }).suggestions;
+  if (!Array.isArray(list)) return [];
+  const out: AddressSuggestion[] = [];
+  for (const item of list.slice(0, 5)) {
+    if (typeof item !== "object" || item === null) continue;
+    const text = (item as { text?: unknown }).text;
+    const magicKey = (item as { magicKey?: unknown }).magicKey;
+    if (typeof text !== "string" || typeof magicKey !== "string") continue;
+    const cleanText = text.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+    const cleanKey = magicKey.slice(0, 512);
+    if (!cleanText) continue;
+    out.push({ text: cleanText, magicKey: cleanKey });
+  }
+  return out;
+}
+
+/** Same-origin suggestion lookup. Failures return an empty list and never use JSONP. */
+export async function suggestAddresses(
+  text: string,
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AddressSuggestion[]> {
+  const q = text.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (q.length < 3) return [];
+  try {
+    const res = await fetchImpl("/api/suggest", {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ text: q.slice(0, 200) }),
+      credentials: "same-origin",
+      referrerPolicy: "no-referrer",
+    });
+    if (!res.ok) return [];
+    return parseSuggestResponse(await res.json());
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    return [];
   }
 }

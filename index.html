@@ -47,6 +47,13 @@
   <body>
     <a class="skip-link" href="#workspace">Skip to calculator</a>
 
+    <aside class="welcome-banner" id="welcome-banner" aria-label="Welcome">
+      <div class="container welcome-inner">
+        <p>Measure your yard on satellite imagery and calculate mulch, gravel, topsoil, sod, or raised-bed quantities — free, no account needed.</p>
+        <button type="button" class="welcome-dismiss" id="welcome-dismiss" aria-label="Dismiss welcome banner">×</button>
+      </div>
+    </aside>
+
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="/" aria-label="YardWork Buddy home">
@@ -83,21 +90,24 @@
           <!-- Satellite map -->
           <section id="satellite" class="card map-card" role="tabpanel" aria-labelledby="tab-map" data-panel="map">
             <div class="map-shell" id="map-shell">
+              <div class="map-canvas" id="map-canvas">
               <div id="map" class="map" role="application" aria-label="Satellite map for tracing yard areas"></div>
 
               <form class="address-bar" id="address-form" role="search" autocomplete="off" novalidate>
                 <label class="sr-only" for="address-input">Street address</label>
                 <svg class="address-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-                <input id="address-input" name="address" type="text" inputmode="text" maxlength="200" placeholder="Enter your street address..." autocomplete="off" spellcheck="false" />
+                <input id="address-input" name="address" type="text" inputmode="text" maxlength="200" placeholder="Enter your street address..." autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="address-suggestions" aria-haspopup="listbox" />
                 <button type="submit" class="btn btn-primary btn-search">Search</button>
                 <button type="button" class="icon-btn" id="locate-btn" aria-label="Locate me" title="Locate me">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /></svg>
                 </button>
+                <ul class="address-suggestions" id="address-suggestions" role="listbox" aria-label="Address suggestions" hidden></ul>
               </form>
               <p class="map-message" id="map-message" role="status" aria-live="polite"></p>
 
               <div class="reticle" id="reticle" aria-hidden="true" hidden>
                 <span class="reticle-ring"></span>
+              </div>
               </div>
 
               <div class="map-toolbar" role="toolbar" aria-label="Drawing controls">
@@ -346,7 +356,7 @@
           <details><summary>How much mulch do I need?</summary><p>Multiply square footage by depth in inches and divide by 12 to get cubic feet, then divide by 27 for cubic yards. Most beds use 2–3 inches of mulch.</p></details>
           <details><summary>How many bags are in a cubic yard?</summary><p>A cubic yard is 27 cubic feet, so it equals about 13.5 bags of 2 cu ft or 9 bags of 3 cu ft.</p></details>
           <details><summary>Can I share my calculation?</summary><p>Yes. <strong>Copy Share Link</strong> puts your areas and settings in the link itself. Nothing is stored on a server, and no account is needed.</p></details>
-          <details><summary>Is my address saved?</summary><p>No. Address lookups are sent from your browser to the U.S. Census Bureau geocoder only when you press Search or Enter, and this site does not store addresses or traced shapes.</p></details>
+          <details><summary>Is my address saved?</summary><p>No. As you type, address suggestions may be requested through this site from Esri (ArcGIS Location Platform). A submitted address is looked up with Esri when configured, or with the U.S. Census Bureau geocoder. This site does not store addresses or traced shapes.</p></details>
         </div>
       </section>
     </main>

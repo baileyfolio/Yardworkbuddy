@@ -36,12 +36,16 @@
       <h2>Addresses, location, and traced areas</h2>
       <ul>
         <li>
-          <strong>Address search.</strong> When you press Search or Enter, the address you typed is sent from your
-          browser to this site's hosting provider (Cloudflare) using a POST request, and Cloudflare forwards it to the
-          U.S. Census Bureau Geocoder to find map coordinates. Because the address is sent in the request body, it is
-          not placed in a URL query string. It is sent only when you submit the search, never as you type. We do not
-          store searched addresses. Cloudflare processes requests under its own policies and may keep standard
-          technical logs, and the Census Bureau processes the lookup under its policies.
+          <strong>Address search.</strong> As you type at least three characters, the partial address is sent from your
+          browser to this site's hosting provider (Cloudflare) using a POST request, and Cloudflare may forward it to
+          Esri (ArcGIS Location Platform) to return address suggestions. When you press Search or Enter, or pick a
+          suggestion, the address is sent the same way. Cloudflare looks it up with Esri (ArcGIS Location Platform)
+          when that service is configured, and otherwise with the U.S. Census Bureau Geocoder. If Esri does not return
+          a match, the lookup falls back to the U.S. Census Bureau Geocoder. ArcGIS lookups are requested with
+          <code>forStorage=false</code>, so Esri is asked not to store the address for storage or resale. Because the
+          address is sent in the request body, it is not placed in a URL query string on this site. We do not store
+          searched addresses or suggestions on our servers. Cloudflare processes requests under its own policies and
+          may keep standard technical logs, and Esri and the Census Bureau process lookups under their policies.
         </li>
         <li>
           <strong>Locate Me.</strong> If you tap Locate Me, your browser asks for permission to share your device

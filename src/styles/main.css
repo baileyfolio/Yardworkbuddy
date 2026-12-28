@@ -305,6 +305,10 @@ a {
   min-height: 380px;
   background: #dfe3dc;
 }
+.map-canvas {
+  position: absolute;
+  inset: 0;
+}
 .map {
   position: absolute;
   inset: 0;
@@ -1172,5 +1176,149 @@ input[type="range"] {
   }
   .mode-toggle {
     bottom: 124px;
+  }
+}
+
+/* Welcome banner */
+.welcome-banner {
+  background: #1F4E3D;
+  color: #FAFAF7;
+}
+.welcome-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.welcome-banner p {
+  margin: 0;
+  flex: 1 1 auto;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.welcome-dismiss {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #FAFAF7;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.welcome-dismiss:hover,
+.welcome-dismiss:focus-visible {
+  background: rgba(250, 250, 247, 0.16);
+}
+
+/* Address suggestions */
+.address-bar {
+  flex-wrap: nowrap;
+}
+.address-suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 600;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  max-height: 240px;
+  overflow: auto;
+}
+.address-suggestions[hidden] {
+  display: none;
+}
+.address-suggestion {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.address-suggestion[aria-selected="true"],
+.address-suggestion:hover {
+  background: #eef3ef;
+}
+
+@media (max-width: 640px) {
+  .welcome-banner p {
+    font-size: 0.8rem;
+  }
+  .map-shell {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    background: #fafaf7;
+  }
+  .map-canvas {
+    position: relative;
+    inset: auto;
+    height: 52vh;
+    min-height: 320px;
+    background: #dfe3dc;
+  }
+  .map-toolbar {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    padding: 8px;
+    background: #fafaf7;
+    justify-content: center;
+  }
+  .mode-toggle {
+    position: static;
+    align-self: flex-end;
+    margin: 0 8px 8px;
+    min-height: 44px;
+  }
+  .map-card {
+    overflow: visible;
+  }
+}
+
+@media print {
+  .welcome-banner {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .address-bar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px;
+  }
+  .address-icon {
+    display: none;
+  }
+  .btn-search {
+    padding: 0 10px;
+    flex: 0 0 auto;
+  }
+  .address-bar input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .leaflet-top.leaflet-left {
+    top: 68px;
+  }
+  .leaflet-control-zoom a {
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
   }
 }

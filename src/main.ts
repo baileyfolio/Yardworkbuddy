@@ -39,7 +39,7 @@ import {
   zoneColor,
   type Zone,
 } from "./lib/zones";
-import { geocodeAddress } from "./lib/geocode";
+import { geocodeAddress, suggestAddresses, type AddressSuggestion } from "./lib/geocode";
 import { TraceMap, type DraftInfo } from "./map/traceMap";
 
 const CALC_TITLES: Record<CalcId, string> = {
@@ -176,12 +176,70 @@ $("#cutout-btn").addEventListener("click", () => {
 
 $("#undo-btn").addEventListener("click", () => trace.undo());
 
-// Address search: only on submit (Enter or Search button).
-$<HTMLFormElement>("#address-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
+// Address search: submit (Enter or Search button), plus typeahead suggestions.
+let pendingMagicKey: string | undefined;
+let suggestionItems: AddressSuggestion[] = [];
+let activeSuggestion = -1;
+let suggestTimer = 0;
+let suggestAbort: AbortController | null = null;
+let suppressSuggest = false;
+
+function suggestionList(): HTMLElement {
+  return $("#address-suggestions");
+}
+
+function closeSuggestions(): void {
+  const list = suggestionList();
+  list.hidden = true;
+  list.replaceChildren();
+  suggestionItems = [];
+  activeSuggestion = -1;
   const input = $<HTMLInputElement>("#address-input");
+  input.setAttribute("aria-expanded", "false");
+  input.removeAttribute("aria-activedescendant");
+}
+
+function renderSuggestions(items: AddressSuggestion[]): void {
+  const list = suggestionList();
+  const input = $<HTMLInputElement>("#address-input");
+  list.replaceChildren();
+  suggestionItems = items;
+  activeSuggestion = -1;
+  input.removeAttribute("aria-activedescendant");
+  if (items.length === 0) {
+    closeSuggestions();
+    return;
+  }
+  items.forEach((item, index) => {
+    const li = document.createElement("li");
+    li.id = `address-suggestion-${index}`;
+    li.className = "address-suggestion";
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", "false");
+    li.textContent = item.text;
+    li.addEventListener("mousedown", (ev) => {
+      ev.preventDefault();
+      void chooseSuggestion(index);
+    });
+    list.append(li);
+  });
+  list.hidden = false;
+  input.setAttribute("aria-expanded", "true");
+}
+
+function highlightSuggestion(index: number): void {
+  const list = suggestionList();
+  const input = $<HTMLInputElement>("#address-input");
+  const options = [...list.querySelectorAll<HTMLElement>("[role='option']")];
+  options.forEach((opt, i) => opt.setAttribute("aria-selected", String(i === index)));
+  activeSuggestion = index;
+  if (index >= 0 && options[index]) input.setAttribute("aria-activedescendant", options[index]!.id);
+  else input.removeAttribute("aria-activedescendant");
+}
+
+async function runGeocode(address: string, magicKey?: string): Promise<void> {
   setMapMessage("Looking up address…");
-  const outcome = await geocodeAddress(input.value);
+  const outcome = await geocodeAddress(address, magicKey);
   switch (outcome.status) {
     case "ok":
       trace.flyTo(outcome.match.lat, outcome.match.lng);
@@ -195,6 +253,88 @@ $<HTMLFormElement>("#address-form").addEventListener("submit", async (e) => {
       setMapMessage(outcome.message);
       break;
   }
+}
+
+async function chooseSuggestion(index: number): Promise<void> {
+  const item = suggestionItems[index];
+  if (!item) return;
+  const input = $<HTMLInputElement>("#address-input");
+  // Cancel any pending debounce/in-flight suggestion request so the dropdown
+  // cannot reopen after a suggestion has been picked.
+  window.clearTimeout(suggestTimer);
+  suggestTimer = 0;
+  suggestAbort?.abort();
+  suggestAbort = null;
+  suppressSuggest = true;
+  input.value = item.text;
+  pendingMagicKey = item.magicKey || undefined;
+  closeSuggestions();
+  await runGeocode(item.text, pendingMagicKey);
+  pendingMagicKey = undefined;
+  suppressSuggest = false;
+}
+
+function scheduleSuggestions(): void {
+  const input = $<HTMLInputElement>("#address-input");
+  window.clearTimeout(suggestTimer);
+  suggestAbort?.abort();
+  const text = input.value.trim();
+  if (suppressSuggest || text.length < 3) {
+    closeSuggestions();
+    return;
+  }
+  suggestTimer = window.setTimeout(() => {
+    const controller = new AbortController();
+    suggestAbort = controller;
+    void suggestAddresses(text, controller.signal)
+      .then((items) => {
+        if (controller.signal.aborted) return;
+        if (input.value.trim() !== text) return;
+        renderSuggestions(items);
+      })
+      .catch(() => {
+        /* aborted or unavailable: leave the current list alone */
+      });
+  }, 300);
+}
+
+$<HTMLInputElement>("#address-input").addEventListener("input", () => {
+  pendingMagicKey = undefined;
+  scheduleSuggestions();
+});
+
+$<HTMLInputElement>("#address-input").addEventListener("keydown", (e) => {
+  const open = !suggestionList().hidden && suggestionItems.length > 0;
+  if (e.key === "ArrowDown" && open) {
+    e.preventDefault();
+    highlightSuggestion(activeSuggestion < suggestionItems.length - 1 ? activeSuggestion + 1 : 0);
+  } else if (e.key === "ArrowUp" && open) {
+    e.preventDefault();
+    highlightSuggestion(activeSuggestion > 0 ? activeSuggestion - 1 : suggestionItems.length - 1);
+  } else if (e.key === "Enter" && open && activeSuggestion >= 0) {
+    e.preventDefault();
+    void chooseSuggestion(activeSuggestion);
+  } else if (e.key === "Escape") {
+    closeSuggestions();
+  }
+});
+
+$<HTMLInputElement>("#address-input").addEventListener("blur", () => {
+  window.setTimeout(() => closeSuggestions(), 120);
+});
+
+document.addEventListener("pointerdown", (e) => {
+  const form = $("#address-form");
+  if (!form.contains(e.target as Node)) closeSuggestions();
+});
+
+$<HTMLFormElement>("#address-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $<HTMLInputElement>("#address-input");
+  closeSuggestions();
+  const magicKey = pendingMagicKey;
+  pendingMagicKey = undefined;
+  await runGeocode(input.value, magicKey);
 });
 
 $("#locate-btn").addEventListener("click", () => {
@@ -850,3 +990,24 @@ if (shareNotice) {
   const traced = state.zones.find((z) => !z.manual && z.outer.length >= 3);
   if (traced) window.setTimeout(() => trace.fitZone(traced), 300);
 }
+
+const WELCOME_KEY = "ywb-welcome-dismissed";
+function setupWelcomeBanner(): void {
+  const banner = document.querySelector<HTMLElement>("#welcome-banner");
+  const dismiss = document.querySelector<HTMLButtonElement>("#welcome-dismiss");
+  if (!banner || !dismiss) return;
+  try {
+    if (sessionStorage.getItem(WELCOME_KEY) === "1") banner.hidden = true;
+  } catch {
+    /* storage may be blocked */
+  }
+  dismiss.addEventListener("click", () => {
+    banner.hidden = true;
+    try {
+      sessionStorage.setItem(WELCOME_KEY, "1");
+    } catch {
+      /* storage may be blocked */
+    }
+  });
+}
+setupWelcomeBanner();
