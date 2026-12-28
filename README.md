@@ -62,3 +62,11 @@ The site sends `Referrer-Policy: strict-origin-when-cross-origin`, so cross-orig
 For local development you can add `http://localhost:5173/*` to the key, or leave the key unset and use the USGS fallback.
 
 Mapbox tokens should likewise be URL-restricted to `https://yardworkbuddy.com` in the Mapbox account.
+
+## Address suggestions and geocoding secret
+
+`ARCGIS_GEOCODE_API_KEY` is a **server-side** Cloudflare Pages secret used by `functions/api/suggest.ts` and `functions/api/geocode.ts`. Do not prefix it with `VITE_`, do not put it in client code, and do not commit it.
+
+Set it in the Cloudflare Pages project under **Settings → Environment variables** as an encrypted secret. If it is missing, `POST /api/suggest` returns `{ "suggestions": [] }` and `POST /api/geocode` uses the U.S. Census Geocoder. If ArcGIS fails or returns no match, geocoding also falls back to Census.
+
+ArcGIS `findAddressCandidates` is called with `forStorage=false`.
