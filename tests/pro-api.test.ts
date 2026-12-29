@@ -65,6 +65,7 @@ const subscription = (over: Record<string, unknown> = {}) => ({
 
 const checkoutSession = (over: Record<string, unknown> = {}) => ({
   id: "cs_test_abc123",
+  created: Math.floor(Date.now() / 1000) - 60,
   object: "checkout.session",
   mode: "subscription",
   status: "complete",
@@ -211,6 +212,31 @@ describe("POST /api/pro/checkout", () => {
     expect(form.get("allow_promotion_codes")).toBe("true");
     expect(form.get("success_url")).toBe("https://yardworkbuddy.com/pro/?session_id={CHECKOUT_SESSION_ID}");
     expect(form.get("cancel_url")).toBe("https://yardworkbuddy.com/pro/?canceled=1");
+  });
+
+  it.each([
+    [
+      "monthly",
+      "Auto-renews at $15/month until canceled. Cancel anytime in Manage Subscription. See [Terms](https://yardworkbuddy.com/terms).",
+    ],
+    [
+      "annual",
+      "Auto-renews at $129/year until canceled. Cancel anytime in Manage Subscription. See [Terms](https://yardworkbuddy.com/terms).",
+    ],
+  ])("sends the exact plan-specific renewal disclosure for the %s plan", async (plan, expected) => {
+    const fetchMock = vi.fn(async () => stripeJson({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await checkout({ request: post("checkout", { plan }), env: ENV });
+    expect(res.status).toBe(200);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const form = new URLSearchParams(String(init.body));
+    expect(form.get("consent_collection[terms_of_service]")).toBe("required");
+    expect(form.get("custom_text[terms_of_service_acceptance][message]")).toBe(expected);
+    expect(form.get("custom_text[submit][message]")).toBe(expected);
+    expect(expected.length).toBeLessThanOrEqual(1200);
+    expect(expected).toContain("[Terms](https://yardworkbuddy.com/terms)");
+    const customKeys = [...form.keys()].filter((k) => k.startsWith("custom_text")).sort();
+    expect(customKeys).toEqual(["custom_text[submit][message]", "custom_text[terms_of_service_acceptance][message]"]);
   });
 
   it("rejects a checkout URL that is not on checkout.stripe.com and never leaks secrets", async () => {

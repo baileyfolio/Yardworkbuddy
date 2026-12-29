@@ -7,7 +7,6 @@ import {
   guardPost,
   idOf,
   isActiveStatus,
-  epochMatches,
   json,
   makeRestoreCode,
   methodNotAllowed,
@@ -23,6 +22,9 @@ import {
 
   type ProEnv,
 } from "../../_lib/pro";
+
+/** Maximum age of a Checkout Session that /api/pro/activate will accept. */
+export const CHECKOUT_SESSION_MAX_AGE_SEC = 24 * 60 * 60;
 
 export const onRequestPost = async (context: { request: Request; env: ProEnv }): Promise<Response> => {
   const guard = await guardPost(context.request);
@@ -64,9 +66,18 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
   const plan = subscriptionPlan(subObj, context.env);
   if (!plan) return json({ active: false, error: "not_pro_subscription" }, 402);
 
+  // Checkout Sessions can be activated only within 24 hours of creation, so an old
+  // success URL cannot be replayed later. Missing or invalid created values fail closed.
+  const created = s.created;
+  const nowForAge = nowSec();
+  if (typeof created !== "number" || !Number.isFinite(created) || nowForAge - created > CHECKOUT_SESSION_MAX_AGE_SEC) {
+    return json({ active: false, error: "session_expired" }, 402);
+  }
+
   // customer is expanded above, so the live revocation epoch needs no extra Stripe call.
+  // customerRestoreEpoch returns null or a valid epoch string, so a non-null value is valid.
   const epoch = customerRestoreEpoch(s.customer);
-  if (epoch === null || !epochMatches(epoch, epoch)) return json({ active: false, error: "customer_unavailable" }, 402);
+  if (epoch === null) return json({ active: false, error: "customer_unavailable" }, 402);
   const periodEnd = subscriptionPeriodEnd(subObj);
   const now = nowSec();
   const exp = cookieExpiry(periodEnd, now);

@@ -1053,3 +1053,7 @@ function setupWelcomeBanner(): void {
   });
 }
 setupWelcomeBanner();
+
+import { setupProStrip } from "./lib/proStrip";
+
+setupProStrip();

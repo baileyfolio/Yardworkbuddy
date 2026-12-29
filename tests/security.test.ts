@@ -57,7 +57,9 @@ describe("security & compliance hygiene", () => {
         .replace(new RegExp("makes no " + "warr" + "anty as to accuracy, pricing, or workmanship", "g"), "")
         .replace(new RegExp("Disclaimer of " + "warr" + "anties", "g"), "")
         .replace(new RegExp("WITHOUT " + "WARR" + "ANTIES OF ANY KIND", "g"), "")
-        .replace(new RegExp("INCLUDING " + "WARR" + "ANTIES OF MERCHANTABILITY", "g"), "");
+        .replace(new RegExp("INCLUDING " + "WARR" + "ANTIES OF MERCHANTABILITY", "g"), "")
+        // The approved operator line on /terms and /about is the only allowed personal-name mention.
+        .replaceAll("YardWork Buddy is operated by " + "Bail" + "eyFolio (" + "Ch" + "ris " + "Bail" + "ey), Jacksonville, Florida.", "");
       for (const re of banned) expect(re.test(src), `${f} matches ${re}`).toBe(false);
     }
   });

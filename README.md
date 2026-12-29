@@ -102,9 +102,21 @@ To revoke one customer's Restore Access Codes **and** end that customer's active
 2. In the **Metadata** section, choose **Edit metadata** (or **Add metadata**).
 3. Set the key `ywb_restore_epoch` to the next integer (for example `1` if it was unset, or `2` if it was `1`) and save.
 
-On the next status check, sessions issued under the old epoch are rejected and the cookie is cleared. Old Restore Access Codes return `403 access_code_revoked`, and the billing portal refuses old sessions. The customer can regain access by completing checkout again. Other customers are unaffected, and `PRO_SESSION_SECRET` does not need to change.
+On the next status check, sessions issued under the old epoch are rejected and the cookie is cleared. Old Restore Access Codes return `403 access_code_revoked`, and the billing portal refuses old sessions. Do **not** tell a revoked customer to subscribe again: that would create a second, separately billed subscription. Instead, ask them to contact support at privacy@yardworkbuddy.com so the subscription can be checked and, if appropriate, access restored (for example by support issuing a current Restore Access Code, or by using Restore Pro access with a code issued after the change). Other customers are unaffected, and `PRO_SESSION_SECRET` does not need to change.
 
 Billing is enabled only when `STRIPE_SECRET_KEY`, `PRO_SESSION_SECRET`, `STRIPE_PRICE_MONTHLY`, and `STRIPE_PRICE_ANNUAL` are all set. Pro is granted only for an active subscription on one of those two Pro prices.
+
+### Host allowlist for /api and pages.dev
+
+`functions/api/_middleware.ts` accepts `/api/*` requests (geocode, suggest, and all Pro billing endpoints) only when the request hostname is exactly `yardworkbuddy.com` or `www.yardworkbuddy.com`. Any other host, including `yardworkbuddy.pages.dev` and preview aliases such as `<hash>.yardworkbuddy.pages.dev`, gets a generic `403 {"error":"forbidden"}`. Those hosts serve the same deployment but sit outside the zone's WAF and rate limits.
+
+Check order: the host check runs in middleware before any `/api` handler, so it runs before body parsing, before the `503 billing_not_configured` check, and before any Stripe call. A disallowed host can never reach live billing. Preview hosts therefore get `403` instead of `503` on billing endpoints.
+
+For local development with `wrangler pages dev`, set `ALLOW_DEV_HOSTS=1` (for example in `.dev.vars`) to allow `localhost`, `127.0.0.1`, and `[::1]`. It is off by default and must never be set in production.
+
+`functions/_middleware.ts` handles pages on `*.pages.dev`: `GET`/`HEAD` page requests on the production alias `yardworkbuddy.pages.dev` get a `301` to `https://yardworkbuddy.com` with the path and query preserved, and every `*.pages.dev` response gets `X-Robots-Tag: noindex`. Preview and branch aliases still render pages for testing. Custom-domain responses are unchanged.
+
+`404.html` is built to `dist/404.html`, so unknown paths return a real 404 instead of the homepage.
 
 ### Recommended Cloudflare rate limiting
 
