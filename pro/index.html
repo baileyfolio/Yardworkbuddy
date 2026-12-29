@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Contractor Quote Builder for Landscaping Pros | YardWork Buddy Pro</title>
+    <meta
+      name="description"
+      content="Measure client yards on satellite imagery, calculate mulch, gravel, topsoil, sod, or raised-bed soil, and build a branded landscaping quote. Try the quote builder free; YardWork Buddy Pro removes the preview watermark."
+    />
+    <link rel="preconnect" href="https://basemap.nationalmap.gov" crossorigin />
+    <link rel="canonical" href="https://yardworkbuddy.com/pro" />
+    <meta name="theme-color" content="#1F4E3D" />
+    <meta name="robots" content="index, follow" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="YardWork Buddy" />
+    <meta property="og:title" content="Contractor Quote Builder | YardWork Buddy Pro" />
+    <meta property="og:description" content="Branded landscaping quotes from satellite measurements and material calculations." />
+    <meta property="og:url" content="https://yardworkbuddy.com/pro" />
+    <meta property="og:image" content="https://yardworkbuddy.com/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Contractor Quote Builder | YardWork Buddy Pro" />
+    <meta name="twitter:description" content="Branded landscaping quotes from satellite measurements and material calculations." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/pro.ts"></script>
+  </head>
+  <body class="pro-page" data-pro="true">
+    <a class="skip-link" href="#workspace">Skip to calculator</a>
+
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="YardWork Buddy home">
+          <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 20h10" /><path d="M10 20c5.5-2.5.8-6.4 3-10" /><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" /><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" />
+          </svg>
+          <span class="brand-name">YardWork Buddy</span>
+        </a>
+        <nav class="pill-nav" aria-label="Calculators">
+          <button type="button" class="pill" data-calc="mulch" aria-pressed="true">Mulch</button>
+          <button type="button" class="pill" data-calc="gravel" aria-pressed="false">Gravel</button>
+          <button type="button" class="pill" data-calc="topsoil" aria-pressed="false">Topsoil</button>
+          <button type="button" class="pill" data-calc="sod" aria-pressed="false">Sod</button>
+          <button type="button" class="pill" data-calc="raised" aria-pressed="false">Raised Bed</button>
+        </nav>
+        <a class="btn btn-ghost btn-jump" href="#satellite">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7 9 3 5 5l4 4" /><path d="m17 11 4 4-2 4-4-4" /><path d="m8 12 4 4 6-6-4-4Z" /><path d="m16 8 3-3" /><path d="M9 21a6 6 0 0 0-6-6" /></svg>
+          <span>Satellite Map</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="workspace" class="container">
+      <section class="hero" aria-labelledby="page-title">
+        <h1 id="page-title">Contractor Quote Builder</h1>
+        <p class="pro-lead">Trace the client's yard or enter dimensions, pick a material, then fill in your company details and pricing below to build a branded quote.</p>
+        <div class="mode-switch" role="tablist" aria-label="Measurement method">
+          <button type="button" role="tab" id="tab-map" class="mode-tab" aria-selected="true" aria-controls="satellite">Trace on Satellite Map</button>
+          <button type="button" role="tab" id="tab-manual" class="mode-tab" aria-selected="false" aria-controls="panel-manual">Enter Dimensions Manually</button>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <div class="workspace-main">
+          <!-- Satellite map -->
+          <section id="satellite" class="card map-card" role="tabpanel" aria-labelledby="tab-map" data-panel="map">
+            <div class="map-shell" id="map-shell">
+              <div class="map-canvas" id="map-canvas">
+              <div id="map" class="map" role="application" aria-label="Satellite map for tracing yard areas"></div>
+
+              <form class="address-bar" id="address-form" role="search" autocomplete="off" novalidate>
+                <label class="sr-only" for="address-input">Street address</label>
+                <svg class="address-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+                <input id="address-input" name="address" type="text" inputmode="text" maxlength="200" placeholder="Enter your street address..." autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="address-suggestions" aria-haspopup="listbox" />
+                <button type="submit" class="btn btn-primary btn-search">Search</button>
+                <button type="button" class="icon-btn" id="locate-btn" aria-label="Locate me" title="Locate me">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /></svg>
+                </button>
+                <ul class="address-suggestions" id="address-suggestions" role="listbox" aria-label="Address suggestions" hidden></ul>
+              </form>
+              <p class="map-message" id="map-message" role="status" aria-live="polite"></p>
+
+              <div class="reticle" id="reticle" aria-hidden="true" hidden>
+                <span class="reticle-ring"></span>
+              </div>
+              </div>
+
+              <div class="map-toolbar" role="toolbar" aria-label="Drawing controls">
+                <button type="button" class="tool-btn" id="undo-btn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>
+                  <span>Undo</span>
+                </button>
+                <button type="button" class="tool-btn tool-btn-primary" id="drop-btn">
+                  <span id="drop-label">+ Drop Corner</span>
+                </button>
+                <button type="button" class="tool-btn" id="add-area-btn">+ Add Area</button>
+                <button type="button" class="tool-btn" id="cutout-btn">Subtract Cutout</button>
+              </div>
+
+              <button type="button" class="mode-toggle" id="draw-mode-toggle" aria-pressed="true">Switch to free-tap</button>
+            </div>
+            <p class="map-hint" id="map-hint">Find your address, then trace each bed or lawn. Use <strong>Subtract Cutout</strong> to remove a patio, pool, or tree inside an area.</p>
+            <p class="map-attribution" id="map-attribution"></p>
+            <p class="imagery-note" id="imagery-note">Satellite imagery is from the USGS National Map (mostly USDA NAIP, about 1 m resolution, collected 2017–2021). It may be a few years old; zooming past level 16 enlarges the same image.</p>
+          </section>
+
+          <!-- Manual dimensions -->
+          <section class="card manual-card" id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" data-panel="manual" hidden>
+            <h2 class="card-title">Enter Dimensions Manually</h2>
+            <p class="muted">Add areas without the map. Manual areas join the same zone list as traced areas.</p>
+            <form id="manual-form" class="manual-form" novalidate>
+              <fieldset class="shape-picker">
+                <legend class="field-label">Shape</legend>
+                <label class="chip"><input type="radio" name="shape" value="rectangle" checked /><span>Rectangle</span></label>
+                <label class="chip"><input type="radio" name="shape" value="circle" /><span>Circle</span></label>
+                <label class="chip"><input type="radio" name="shape" value="triangle" /><span>Triangle</span></label>
+                <label class="chip"><input type="radio" name="shape" value="custom" /><span>Custom sq ft</span></label>
+              </fieldset>
+              <div class="field-row" data-shape-fields="rectangle">
+                <label class="field"><span class="field-label">Length (ft)</span><input type="number" id="rect-length" min="0" step="0.1" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Width (ft)</span><input type="number" id="rect-width" min="0" step="0.1" inputmode="decimal" /></label>
+              </div>
+              <div class="field-row" data-shape-fields="circle" hidden>
+                <label class="field"><span class="field-label">Diameter (ft)</span><input type="number" id="circle-diameter" min="0" step="0.1" inputmode="decimal" /></label>
+              </div>
+              <div class="field-row" data-shape-fields="triangle" hidden>
+                <label class="field"><span class="field-label">Base (ft)</span><input type="number" id="tri-base" min="0" step="0.1" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Height (ft)</span><input type="number" id="tri-height" min="0" step="0.1" inputmode="decimal" /></label>
+              </div>
+              <div class="field-row" data-shape-fields="custom" hidden>
+                <label class="field"><span class="field-label">Area (sq ft)</span><input type="number" id="custom-sqft" min="0" step="1" inputmode="decimal" /></label>
+              </div>
+              <label class="field"><span class="field-label">Name (optional)</span><input type="text" id="manual-name" maxlength="40" placeholder="e.g., Front Flower Bed" /></label>
+              <div class="manual-actions">
+                <output class="manual-preview" id="manual-preview">0 sq ft</output>
+                <button type="submit" class="btn btn-primary">+ Add Area</button>
+              </div>
+              <p class="form-message" id="manual-message" role="status"></p>
+            </form>
+          </section>
+
+          <!-- Zone list -->
+          <section class="card zones-card" aria-labelledby="zones-title">
+            <div class="zones-head">
+              <h2 class="card-title" id="zones-title">Your Areas</h2>
+              <button type="button" class="btn btn-ghost btn-small" id="clear-zones-btn" hidden>Clear all</button>
+            </div>
+            <ul class="zone-list" id="zone-list" aria-live="polite"></ul>
+            <p class="muted empty-zones" id="empty-zones">No areas yet. Trace on the map or enter dimensions manually.</p>
+          </section>
+
+          <div class="summary-bar" id="summary-bar">
+            <p class="summary-text" id="summary-text">0 areas · 0 sq ft total</p>
+            <label class="summary-send">
+              <span class="sr-only">Send areas to calculator</span>
+              <select id="send-to-calc">
+                <option value="mulch">Send to Mulch</option>
+                <option value="gravel">Send to Gravel</option>
+                <option value="topsoil">Send to Topsoil</option>
+                <option value="sod">Send to Sod</option>
+                <option value="raised">Send to Raised Bed</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Material inputs -->
+          <section class="card inputs-card" aria-labelledby="inputs-title">
+            <h2 class="card-title" id="inputs-title">Mulch Settings</h2>
+
+            <div class="calc-inputs" data-inputs="mulch">
+              <fieldset>
+                <legend class="field-label">Depth</legend>
+                <div class="chips" id="mulch-depth-chips">
+                  <label class="chip"><input type="radio" name="mulch-depth" value="2" /><span>2"</span></label>
+                  <label class="chip"><input type="radio" name="mulch-depth" value="3" checked /><span>3"</span></label>
+                  <label class="chip"><input type="radio" name="mulch-depth" value="4" /><span>4"</span></label>
+                  <label class="chip"><input type="radio" name="mulch-depth" value="custom" /><span>Custom</span></label>
+                </div>
+                <label class="field inline-field" id="mulch-custom-wrap" hidden><span class="field-label">Custom depth (in)</span><input type="number" id="mulch-custom-depth" min="0.25" max="24" step="0.25" inputmode="decimal" value="3" /></label>
+              </fieldset>
+              <fieldset>
+                <legend class="field-label">Bag size</legend>
+                <div class="chips">
+                  <label class="chip"><input type="radio" name="mulch-bag" value="2" checked /><span>2 cu ft</span></label>
+                  <label class="chip"><input type="radio" name="mulch-bag" value="3" /><span>3 cu ft</span></label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="calc-inputs" data-inputs="gravel" hidden>
+              <label class="field"><span class="field-label">Depth (in)</span><input type="number" id="gravel-depth" min="0.5" max="36" step="0.5" value="3" inputmode="decimal" /></label>
+              <div class="chips" aria-hidden="true" id="gravel-depth-chips">
+                <button type="button" class="chip-btn" data-depth="2">2"</button>
+                <button type="button" class="chip-btn" data-depth="3">3"</button>
+                <button type="button" class="chip-btn" data-depth="4">4"</button>
+                <button type="button" class="chip-btn" data-depth="6">6"</button>
+              </div>
+              <label class="field"><span class="field-label">Material</span>
+                <select id="gravel-material">
+                  <option value="pea">Pea Gravel (1.4 tons/yd³)</option>
+                  <option value="57">Crushed #57 (1.35 tons/yd³)</option>
+                  <option value="river">River Rock (1.45 tons/yd³)</option>
+                  <option value="dg">Decomposed Granite (1.5 tons/yd³)</option>
+                  <option value="custom">Custom density</option>
+                </select>
+              </label>
+              <label class="field inline-field" id="gravel-custom-wrap" hidden><span class="field-label">Tons per cubic yard</span><input type="number" id="gravel-custom-density" min="0.1" max="5" step="0.05" value="1.4" inputmode="decimal" /></label>
+            </div>
+
+            <div class="calc-inputs" data-inputs="topsoil" hidden>
+              <fieldset>
+                <legend class="field-label">Material</legend>
+                <div class="chips">
+                  <label class="chip"><input type="radio" name="topsoil-material" value="topsoil" checked /><span>Topsoil</span></label>
+                  <label class="chip"><input type="radio" name="topsoil-material" value="fill" /><span>Fill Dirt</span></label>
+                </div>
+              </fieldset>
+              <label class="field"><span class="field-label">Depth (in)</span><input type="number" id="topsoil-depth" min="0.25" max="48" step="0.5" value="4" inputmode="decimal" /></label>
+              <label class="field"><span class="field-label">Settling allowance (%)</span><input type="number" id="topsoil-allowance" min="0" max="100" step="1" value="15" inputmode="decimal" /></label>
+            </div>
+
+            <div class="calc-inputs" data-inputs="sod" hidden>
+              <label class="field" for="sod-waste"><span class="field-label">Extra for waste &amp; cuts: <output id="sod-waste-out">10%</output></span>
+                <input type="range" id="sod-waste" min="5" max="15" step="1" value="10" />
+              </label>
+              <fieldset>
+                <legend class="field-label">Pallet size</legend>
+                <div class="chips">
+                  <label class="chip"><input type="radio" name="sod-pallet" value="450" checked /><span>450 sq ft</span></label>
+                  <label class="chip"><input type="radio" name="sod-pallet" value="500" /><span>500 sq ft</span></label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="calc-inputs" data-inputs="raised" hidden>
+              <label class="field"><span class="field-label">Default bed height (in)</span><input type="number" id="raised-height" min="1" max="120" step="1" value="12" inputmode="decimal" /></label>
+              <p class="muted small">Each area in your list is treated as a bed footprint. Set a different height per bed in the list below.</p>
+              <fieldset>
+                <legend class="field-label">Soil mix recipe</legend>
+                <div class="chips chips-stack">
+                  <label class="chip"><input type="radio" name="raised-recipe" value="thirds" checked /><span>1/3 Compost · 1/3 Peat/Coir · 1/3 Vermiculite</span></label>
+                  <label class="chip"><input type="radio" name="raised-recipe" value="sixtyforty" /><span>60/40 Topsoil/Compost</span></label>
+                  <label class="chip"><input type="radio" name="raised-recipe" value="custom" /><span>Custom</span></label>
+                </div>
+              </fieldset>
+              <div id="raised-custom" class="custom-mix" hidden>
+                <div class="field-row">
+                  <label class="field"><span class="field-label">Compost %</span><input type="number" id="mix-compost" min="0" max="100" step="1" value="40" inputmode="decimal" /></label>
+                  <label class="field"><span class="field-label">Topsoil %</span><input type="number" id="mix-topsoil" min="0" max="100" step="1" value="40" inputmode="decimal" /></label>
+                  <label class="field"><span class="field-label">Vermiculite %</span><input type="number" id="mix-vermiculite" min="0" max="100" step="1" value="20" inputmode="decimal" /></label>
+                </div>
+                <p class="muted small" id="mix-total-note"></p>
+              </div>
+            </div>
+          </section>
+
+          <p class="disclaimer disclaimer-near" id="disclaimer-near"></p>
+
+          <!-- Mobile / below-result ad slot -->
+          <div class="ad-slot ad-slot-below no-print" data-ad-slot="belowResult" aria-hidden="true">
+            <span class="ad-label">Advertisement</span>
+          </div>
+        </div>
+
+        <aside class="workspace-side" aria-label="Results">
+          <section class="card result-card" aria-labelledby="result-title">
+            <p class="result-eyebrow" id="result-title">Mulch needed</p>
+            <div class="result-primary" aria-live="polite">
+              <span class="result-number" id="result-primary">0.0</span>
+              <span class="result-unit" id="result-primary-unit">cu yds</span>
+            </div>
+            <p class="result-secondary" id="result-secondary">0 bags (2 cu ft)</p>
+            <p class="result-area muted" id="result-area">0 sq ft from 0 areas</p>
+
+            <div class="breakdown" id="breakdown"></div>
+
+            <details class="cost-estimator">
+              <summary>Optional cost estimate</summary>
+              <div class="field-row">
+                <label class="field"><span class="field-label" id="cost-bulk-label">Bulk price ($/cu yd)</span><input type="number" id="cost-bulk" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></label>
+                <label class="field"><span class="field-label" id="cost-bag-label">Bag price ($/bag)</span><input type="number" id="cost-bag" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></label>
+              </div>
+              <p class="cost-compare" id="cost-compare"></p>
+            </details>
+
+            <div class="action-row">
+              <button type="button" class="btn btn-primary" id="share-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+                Copy Share Link
+              </button>
+              <button type="button" class="btn btn-secondary" id="print-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" /></svg>
+                Print / Save PDF
+              </button>
+            </div>
+            <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
+          </section>
+
+          <div class="ad-slot ad-slot-rail no-print" data-ad-slot="rightRail" aria-hidden="true">
+            <span class="ad-label">Advertisement</span>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Below-the-fold guide -->
+      <section class="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">Depth &amp; Coverage Cheat Sheet</h2>
+        <div class="table-wrap">
+          <table class="cheat-sheet">
+            <thead>
+              <tr><th scope="col">Material</th><th scope="col">Typical depth</th><th scope="col">Coverage of 1 cubic yard</th><th scope="col">Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Mulch</td><td>2–3 in</td><td>162 sq ft at 2 in · 108 sq ft at 3 in</td><td>1 cu yd = 27 cu ft ≈ 13.5 bags of 2 cu ft</td></tr>
+              <tr><td>Gravel &amp; stone</td><td>2–4 in</td><td>162 sq ft at 2 in · 81 sq ft at 4 in</td><td>About 1.35–1.5 tons per cu yd</td></tr>
+              <tr><td>Topsoil</td><td>4–6 in (new lawns)</td><td>81 sq ft at 4 in</td><td>Add ~15% for settling</td></tr>
+              <tr><td>Fill dirt</td><td>Varies</td><td>—</td><td>Add ~20% for compaction</td></tr>
+              <tr><td>Sod</td><td>—</td><td>Pallet covers 450–500 sq ft</td><td>Add 5–15% for cuts</td></tr>
+              <tr><td>Raised bed soil</td><td>Bed height</td><td>A 4 × 8 ft bed, 12 in deep = 32 cu ft ≈ 1.2 cu yd</td><td>Mix recipes split by volume</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ad-slot ad-slot-guide no-print" data-ad-slot="guide" aria-hidden="true">
+          <span class="ad-label">Advertisement</span>
+        </div>
+
+        <h2 id="faq-title">Frequently Asked Questions</h2>
+        <div class="faq">
+          <details><summary>How do I measure square footage from the satellite map?</summary><p>Search your address, then trace each bed or lawn. On a phone, move the map under the center crosshair and tap <strong>+ Drop Corner</strong>. On a computer, click each corner and click the first corner or double-click to finish. The area is calculated on the Earth's surface, and cutouts are subtracted.</p></details>
+          <details><summary>How much mulch do I need?</summary><p>Multiply square footage by depth in inches and divide by 12 to get cubic feet, then divide by 27 for cubic yards. Most beds use 2–3 inches of mulch.</p></details>
+          <details><summary>How many bags are in a cubic yard?</summary><p>A cubic yard is 27 cubic feet, so it equals about 13.5 bags of 2 cu ft or 9 bags of 3 cu ft.</p></details>
+          <details><summary>Can I share my calculation?</summary><p>Yes. <strong>Copy Share Link</strong> puts your areas and settings in the link itself. Nothing is stored on a server, and no account is needed.</p></details>
+          <details><summary>Is my address saved?</summary><p>No. As you type, address suggestions may be requested through this site from Esri (ArcGIS Location Platform). A submitted address is looked up with Esri when configured, or with the U.S. Census Bureau geocoder. This site does not store addresses or traced shapes.</p></details>
+        </div>
+      </section>
+      <!-- Contractor Quote Builder -->
+      <section class="pro-quote no-print" id="pro-quote" aria-labelledby="pro-quote-title">
+        <div class="pro-status-bar" id="pro-status-bar" role="status" aria-live="polite">
+          <span id="pro-status-text">Preview mode: anyone can build and preview a quote. Upgrade to remove the watermark and print a clean PDF.</span>
+        </div>
+
+        <div class="pro-grid">
+          <div class="pro-forms">
+            <section class="card" aria-labelledby="pro-company-title">
+              <h2 class="card-title" id="pro-company-title">Company Branding</h2>
+              <div class="field-row">
+                <label class="field"><span class="field-label">Business name</span><input type="text" id="pro-business" maxlength="120" autocomplete="organization" /></label>
+                <label class="field"><span class="field-label">Phone</span><input type="tel" id="pro-phone" maxlength="40" autocomplete="tel" /></label>
+              </div>
+              <div class="field-row">
+                <label class="field"><span class="field-label">Email</span><input type="email" id="pro-email" maxlength="120" autocomplete="email" /></label>
+                <label class="field"><span class="field-label">License # (optional)</span><input type="text" id="pro-license" maxlength="60" /></label>
+              </div>
+              <div class="pro-logo-row">
+                <label class="field"><span class="field-label">Logo (optional, PNG, JPEG, or WebP)</span><input type="file" id="pro-logo-input" accept="image/png,image/jpeg,image/webp" /></label>
+                <img class="pro-logo-thumb" id="pro-logo-thumb" alt="Company logo preview" hidden />
+                <button type="button" class="btn btn-ghost btn-small" id="pro-logo-remove" hidden>Remove logo</button>
+              </div>
+              <p class="muted small" id="pro-logo-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="card" aria-labelledby="pro-job-title">
+              <h2 class="card-title" id="pro-job-title">Customer &amp; Job Details</h2>
+              <div class="field-row">
+                <label class="field"><span class="field-label">Customer name</span><input type="text" id="pro-customer" maxlength="120" autocomplete="off" /></label>
+                <label class="field"><span class="field-label">Job address (typed by you)</span><input type="text" id="pro-job-address" maxlength="200" autocomplete="off" /></label>
+              </div>
+              <div class="field-row">
+                <label class="field"><span class="field-label">Quote date</span><input type="date" id="pro-quote-date" /></label>
+                <label class="field"><span class="field-label">Valid until</span><input type="date" id="pro-valid-until" /></label>
+              </div>
+              <label class="field"><span class="field-label">Notes</span><textarea id="pro-notes" rows="3" maxlength="1000"></textarea></label>
+              <p class="muted small">Customer and job details stay in this browser tab only. They are not saved to presets or sent to our servers.</p>
+            </section>
+
+            <section class="card" aria-labelledby="pro-pricing-title">
+              <h2 class="card-title" id="pro-pricing-title">Custom Pricing</h2>
+              <p class="muted small" id="pro-qty-note">Quantities come from the calculator above.</p>
+              <div class="field-row">
+                <label class="field"><span class="field-label">Material rate ($)</span><input type="number" id="pro-rate" min="0" step="0.01" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Rate unit</span><select id="pro-rate-unit"></select></label>
+              </div>
+              <fieldset class="shape-picker">
+                <legend class="field-label">Labor</legend>
+                <label class="chip"><input type="radio" name="pro-labor-mode" value="flat" checked /><span>$ flat</span></label>
+                <label class="chip"><input type="radio" name="pro-labor-mode" value="sqft" /><span>$ per sq ft</span></label>
+              </fieldset>
+              <div class="field-row">
+                <label class="field"><span class="field-label" id="pro-labor-label">Labor ($ flat)</span><input type="number" id="pro-labor" min="0" step="0.01" inputmode="decimal" /></label>
+                <label class="field"><span class="field-label">Delivery fee ($)</span><input type="number" id="pro-delivery" min="0" step="0.01" inputmode="decimal" /></label>
+              </div>
+              <div class="field-row">
+                <label class="field"><span class="field-label">Markup (%, optional)</span><input type="number" id="pro-markup" min="0" max="1000" step="0.1" inputmode="decimal" value="0" /></label>
+                <label class="field"><span class="field-label">Tax (%)</span><input type="number" id="pro-tax" min="0" max="100" step="0.01" inputmode="decimal" value="0" /></label>
+              </div>
+              <div class="pro-actions">
+                <button type="button" class="btn btn-secondary btn-small" id="pro-save-presets">Save presets</button>
+                <button type="button" class="btn btn-ghost btn-small" id="pro-clear-presets">Clear presets</button>
+                <span class="muted small" id="pro-preset-status" role="status" aria-live="polite"></span>
+              </div>
+              <p class="muted small">Presets save your company profile, logo, and default rates in this browser only (localStorage).</p>
+            </section>
+          </div>
+
+          <div class="pro-preview-col">
+            <section class="card quote-preview-card" aria-labelledby="pro-preview-title">
+              <div class="pro-preview-head">
+                <h2 class="card-title" id="pro-preview-title">Quote Preview</h2>
+                <button type="button" class="btn btn-primary btn-small" id="pro-print-btn">Print / Save PDF</button>
+              </div>
+              <div class="quote-preview" id="quote-preview">
+                <div class="quote-watermark" id="quote-watermark" aria-hidden="true"><span>PREVIEW — Upgrade to YardWork Buddy Pro to remove watermark</span></div>
+                <div class="quote-doc" id="quote-doc"></div>
+              </div>
+            </section>
+
+            <section class="card pro-billing" id="pro-billing" aria-labelledby="pro-billing-title">
+              <h2 class="card-title" id="pro-billing-title">YardWork Buddy Pro</h2>
+              <div id="pro-upgrade">
+                <p>Remove the preview watermark, print clean branded customer quotes, and browse without ads.</p>
+                <div class="pro-plans">
+                  <button type="button" class="btn btn-primary" id="pro-buy-monthly" data-plan="monthly">Subscribe — $15/month</button>
+                  <button type="button" class="btn btn-secondary" id="pro-buy-annual" data-plan="annual">Subscribe — $129/year</button>
+                </div>
+                <p class="pro-disclosure" id="pro-disclosure">
+                  YardWork Buddy Pro costs <strong>$15/month</strong> or <strong>$129/year</strong> and <strong>auto-renews until canceled</strong>.
+                  Cancel anytime in one click via Manage Subscription; access continues through the end of your billing period.
+                  No prorated refunds for partial periods except as required by law.
+                  By subscribing you agree to the <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.
+                  Payments are processed securely by Stripe.
+                </p>
+                <p class="muted small" id="pro-billing-status" role="status" aria-live="polite"></p>
+                <details class="pro-restore" id="pro-restore">
+                  <summary>Already subscribed? Restore Pro access</summary>
+                  <form id="pro-restore-form" novalidate>
+                    <label class="field"><span class="field-label">Restore Access Code</span><input type="text" id="pro-restore-code" maxlength="300" autocomplete="off" spellcheck="false" placeholder="ywb1.…" /></label>
+                    <button type="submit" class="btn btn-secondary btn-small">Restore Pro</button>
+                  </form>
+                  <p class="muted small">Enter the Restore Access Code shown on your Pro page after subscribing. Restoring by email alone is not supported.</p>
+                  <p class="muted small" id="pro-restore-status" role="status" aria-live="polite"></p>
+                </details>
+              </div>
+              <div id="pro-active-panel" hidden>
+                <p class="pro-active-badge">Pro is active on this device<span id="pro-active-detail"></span>.</p>
+                <button type="button" class="btn btn-primary" id="pro-portal-btn">Manage / Cancel Subscription</button>
+                <div class="pro-code" id="pro-code-wrap" hidden>
+                  <label class="field"><span class="field-label">Your Restore Access Code (save it to restore Pro on another device)</span><input type="text" id="pro-access-code" readonly /></label>
+                  <button type="button" class="btn btn-ghost btn-small" id="pro-copy-code">Copy code</button>
+                </div>
+                <p class="muted small" id="pro-portal-status" role="status" aria-live="polite"></p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p class="disclaimer" id="disclaimer-footer"></p>
+        <nav class="footer-links" aria-label="Site">
+          <a href="/">Calculator</a>
+          <a href="/mulch-calculator">Mulch Calculator</a>
+          <a href="/gravel-calculator">Gravel Calculator</a>
+          <a href="/topsoil-calculator">Topsoil Calculator</a>
+          <a href="/sod-calculator">Sod Calculator</a>
+          <a href="/raised-bed-soil-calculator">Raised Bed Soil Calculator</a>
+          <a href="/about">About &amp; Contact</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/pro">For Pros</a>
+          <a href="/terms">Terms</a>
+          <span id="footer-brand">YardWork Buddy</span>
+        </nav>
+      </div>
+    </footer>
+
+    <!-- Printable shopping list -->
+    <section class="print-sheet" id="print-sheet" aria-hidden="true"></section>
+
+    <!-- Printed customer quote: text and tables only (no map imagery) -->
+    <section class="quote-print" id="quote-print" aria-hidden="true"></section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>

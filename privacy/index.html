@@ -77,6 +77,35 @@
         above. Shapes you trace are not sent to our host.
       </p>
 
+      <h2>YardWork Buddy Pro and payments</h2>
+      <ul>
+        <li>
+          <strong>Payments.</strong> YardWork Buddy Pro subscriptions are processed by Stripe. When you subscribe, you
+          enter your payment details on Stripe's checkout page, and Stripe handles billing, receipts, and the customer
+          portal. YardWork Buddy does not receive or store your card numbers. Stripe processes payment information under
+          its own <a href="https://stripe.com/privacy" rel="noopener noreferrer">privacy policy</a>.
+        </li>
+        <li>
+          <strong>Pro access cookie.</strong> After a successful subscription, this site sets a signed, HttpOnly cookie
+          named <code>ywb_pro</code>. It contains your Stripe customer and subscription identifiers, your plan, and an
+          expiry time, protected by a signature so it cannot be altered. There is no user database: to confirm Pro is
+          still active, our server checks the subscription status with Stripe using those identifiers. The cookie is
+          cleared when the subscription is no longer active or when it expires.
+        </li>
+        <li>
+          <strong>Restore Access Code.</strong> Your Restore Access Code is derived from your Stripe customer identifier
+          and a server-side signature. It lets you restore Pro on another device without a password.
+        </li>
+        <li>
+          <strong>Quote presets stored on your device.</strong> On the Pro page, your company profile, logo, and default
+          pricing rates can be saved as presets in your browser's <code>localStorage</code>. They stay on your device,
+          are never uploaded to our servers, and can be removed with Clear presets or by clearing site data. Customer
+          names, job addresses, and notes typed into a quote are not saved to presets. Job addresses are only the text
+          you type; address lookup results from Esri (requested with <code>forStorage=false</code>) and map coordinates
+          are never copied into quotes or presets.
+        </li>
+      </ul>
+
       <h2>Advertising and cookies</h2>
       <p>
         This site may display ads served by Google AdSense. Third-party vendors, including Google, use cookies to serve
@@ -100,13 +129,14 @@
         <li>You can also block or delete cookies in your browser settings.</li>
       </ul>
       <p>Where required, visitors in applicable regions are asked for consent before advertising cookies are used.</p>
+      <p>Advertising disclosures in this section apply to free visitors only. YardWork Buddy Pro subscribers see no ads.</p>
 
       <h2>Your California privacy rights (CCPA/CPRA)</h2>
       <p>
         If you are a California resident, you have the right to know what personal information is collected, to request
         deletion or correction, and to opt out of the "sale" or "sharing" of personal information, including sharing
         for cross-context behavioral advertising. We do not collect names, email addresses, or account details, and we
-        do not sell personal information for money. If advertising is enabled, advertising partners may use cookies
+        do not sell personal information for money. If you subscribe to Pro, Stripe collects the billing details needed to process your payment. If advertising is enabled, advertising partners may use cookies
         that could be considered "sharing" under California law. You can opt out using the advertising controls listed
         above, and we will honor recognized opt-out preference signals such as Global Privacy Control. We will not
         discriminate against you for exercising your privacy rights.
@@ -135,6 +165,8 @@
           <a href="/raised-bed-soil-calculator">Raised Bed Soil Calculator</a>
           <a href="/about">About &amp; Contact</a>
           <a href="/privacy">Privacy Policy</a>
+          <a href="/pro">For Pros</a>
+          <a href="/terms">Terms</a>
           <span>YardWork Buddy</span>
         </nav>
       </div>

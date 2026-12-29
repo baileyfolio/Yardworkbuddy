@@ -70,3 +70,28 @@ Mapbox tokens should likewise be URL-restricted to `https://yardworkbuddy.com` i
 Set it in the Cloudflare Pages project under **Settings → Environment variables** as an encrypted secret. If it is missing, `POST /api/suggest` returns `{ "suggestions": [] }` and `POST /api/geocode` uses the U.S. Census Geocoder. If ArcGIS fails or returns no match, geocoding also falls back to Census.
 
 ArcGIS `findAddressCandidates` is called with `forStorage=false`.
+
+## YardWork Buddy Pro (`/pro`)
+
+`/pro` adds a contractor quote builder on top of the same satellite calculator. Visitors can build and preview quotes with a preview watermark. An active Pro subscription removes the watermark and unlocks clean Print / Save PDF quotes. The printed quote is text and tables only (company header, optional raster logo, job details, itemized pricing, notes, legal footer). Satellite map images are never included in printed quotes.
+
+- Company profile, logo, and default rates can be saved as presets in the browser's `localStorage` only. Customer and job details (including the typed job address) are never saved to presets, and address lookup results or coordinates are never copied into quotes.
+- Logos must be PNG, JPEG, or WebP. The file type and magic bytes are checked, SVG is rejected, and the image is re-encoded through a canvas (max about 400×160 px, 200 KB).
+- `/terms` is the Terms of Service page.
+
+### Pro billing secrets (server-side only)
+
+Billing uses Cloudflare Pages Functions in `functions/api/pro/` with shared helpers in `functions/_lib/pro.ts` (not routable). There is no database: Pro access is an HMAC-SHA256 signed `HttpOnly; Secure; SameSite=Lax` cookie (`ywb_pro`), checked against live Stripe subscription status.
+
+Set these as encrypted secrets in the Cloudflare Pages project (Settings → Environment variables). Never prefix them with `VITE_` and never commit them:
+
+- `STRIPE_SECRET_KEY` — Stripe secret API key.
+- `STRIPE_PRICE_MONTHLY` — Price ID for the $15/month plan.
+- `STRIPE_PRICE_ANNUAL` — Price ID for the $129/year plan.
+- `PRO_SESSION_SECRET` — random signing secret, at least 32 characters.
+
+Stripe dashboard setup: create the two recurring prices, add a Terms of Service URL (`https://yardworkbuddy.com/terms`) in the public business details (required for `consent_collection[terms_of_service]`), and enable the Customer Portal with cancellation turned on.
+
+Endpoints (all POST, JSON, same-origin): `/api/pro/checkout`, `/api/pro/activate`, `/api/pro/status`, `/api/pro/restore`, `/api/pro/portal`.
+
+Restore Access Code revocation: codes are bound to the Stripe customer's `metadata.ywb_restore_epoch` (default `0`). To revoke one customer's leaked code, set `ywb_restore_epoch` on that Stripe customer to a new value (for example `1`). The customer then gets a new code from the Pro page while their session is active. Other customers are unaffected, and `PRO_SESSION_SECRET` does not need to change.

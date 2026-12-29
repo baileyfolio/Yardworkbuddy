@@ -41,6 +41,7 @@ import {
 } from "./lib/zones";
 import { geocodeAddress, suggestAddresses, type AddressSuggestion } from "./lib/geocode";
 import { resolveInitialCalculator } from "./lib/defaultCalculator";
+import { publishSnapshot, type CalcSnapshot } from "./lib/calcSnapshot";
 import { TraceMap, type DraftInfo } from "./map/traceMap";
 
 const CALC_TITLES: Record<CalcId, string> = {
@@ -795,11 +796,51 @@ function computeView(): ResultView {
   }
 }
 
+
+// ---------- Snapshot for the Pro quote builder (only used on /pro) ----------
+const PRO_PAGE = document.body.dataset.pro === "true";
+
+function quoteSnapshot(): CalcSnapshot {
+  const s = state.settings;
+  const zones = activeZones();
+  const totalSqFt = zones.reduce((a, z) => a + z.sqft, 0);
+  const base = { calc: state.calc, areaSqFt: totalSqFt, cuYd: 0, bags: 0, tons: 0, sqFt: 0 };
+  switch (state.calc) {
+    case "mulch": {
+      const r = calcMulch({ beds: zones.map((z) => ({ name: z.zone.name, sqft: z.sqft })), depthIn: s.mulchDepthIn, bagCuFt: s.mulchBagCuFt });
+      return { ...base, materialLabel: "Mulch", cuYd: r.cuYd, bags: r.bags };
+    }
+    case "gravel": {
+      const mat = GRAVEL_MATERIALS.find((g) => g.id === s.gravelMaterial);
+      const r = calcGravel({ areaSqFt: totalSqFt, depthIn: s.gravelDepthIn, tonsPerCuYd: mat ? mat.tonsPerCuYd : s.gravelCustomDensity });
+      return { ...base, materialLabel: mat ? mat.label : "Gravel", cuYd: r.cuYd, tons: r.tons };
+    }
+    case "topsoil": {
+      const r = calcTopsoil({ areaSqFt: totalSqFt, depthIn: s.topsoilDepthIn, allowancePct: s.topsoilAllowancePct });
+      return { ...base, materialLabel: s.topsoilMaterial === "fill" ? "Fill dirt" : "Topsoil", cuYd: r.adjustedCuYd, bags: r.bags };
+    }
+    case "sod": {
+      const r = calcSod({ areaSqFt: totalSqFt, wastePct: s.sodWastePct, palletSqFt: s.sodPalletSqFt });
+      return { ...base, materialLabel: "Sod", sqFt: r.sqFtWithWaste };
+    }
+    case "raised": {
+      const recipe: MixIngredient[] =
+        s.raisedRecipe === "custom" ? normalizeCustomMix(s.raisedCustom) : MIX_RECIPES[s.raisedRecipe];
+      const r = calcRaisedBed(
+        zones.map((z) => ({ name: z.zone.name, sqft: z.sqft, heightIn: z.zone.heightIn ?? s.raisedHeightIn })),
+        recipe,
+      );
+      return { ...base, materialLabel: "Raised bed soil", cuYd: r.totalCuYd, bags: r.ingredients.reduce((a, i) => a + i.bags, 0) };
+    }
+  }
+}
+
 let lastView: ResultView | null = null;
 
 function renderResults(): void {
   const v = computeView();
   lastView = v;
+  if (PRO_PAGE) publishSnapshot(quoteSnapshot());
   $("#result-title").textContent = v.eyebrow;
   $("#result-primary").textContent = v.primary;
   $("#result-primary-unit").textContent = v.unit;
