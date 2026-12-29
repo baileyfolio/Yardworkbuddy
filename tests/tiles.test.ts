@@ -86,12 +86,17 @@ describe("public/_headers imagery CSP", () => {
   const h = readFileSync(join(root, "public/_headers"), "utf8");
 
   it("keeps script, style, and connect sources strict", () => {
-    expect(h).toContain("script-src 'self'");
-    expect(h).toContain("style-src 'self'");
-    expect(h).toContain("connect-src 'self'");
-    expect(h).not.toMatch(/script-src[^;]*https:/);
+    // The site-wide /* rule stays strict. Only the ad-eligible page rules that follow it
+    // add the Google AdSense hosts (see tests/adsense.test.ts).
+    const strict = h.slice(0, h.indexOf("/assets/*"));
+    expect(strict.startsWith("/*\n")).toBe(true);
+    expect(strict).toContain("script-src 'self'");
+    expect(strict).toContain("style-src 'self'");
+    expect(strict).toContain("connect-src 'self'");
+    expect(strict).not.toMatch(/script-src[^;]*https:/);
+    expect(strict).not.toMatch(/style-src[^;]*https:/);
+    expect(strict).not.toMatch(/connect-src[^;]*https:/);
     expect(h).not.toMatch(/style-src[^;]*https:/);
-    expect(h).not.toMatch(/connect-src[^;]*https:/);
   });
 
   it("allows USGS, ArcGIS, and Mapbox tile images", () => {

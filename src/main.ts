@@ -1014,11 +1014,8 @@ $("#disclaimer-footer").textContent = DISCLAIMER;
 $("#footer-brand").textContent = `© ${new Date().getFullYear()} ${siteConfig.brandName}`;
 document.querySelectorAll<HTMLElement>("[data-brand]").forEach((n) => (n.textContent = siteConfig.brandName));
 
-// Ad slots: reserve space; real ads load only when enabled and configured.
-if (siteConfig.ads.enabled && siteConfig.ads.adsenseClient) {
-  // Intentionally left for launch: insert the AdSense script and <ins> units here,
-  // and update the Content-Security-Policy in public/_headers accordingly.
-}
+// Ads: src/lib/ads.ts loads AdSense only for visitors who are not active Pro subscribers.
+void setupAds();
 
 // ---------- Init ----------
 syncSettingsToInputs();
@@ -1055,5 +1052,6 @@ function setupWelcomeBanner(): void {
 setupWelcomeBanner();
 
 import { setupProStrip } from "./lib/proStrip";
+import { setupAds } from "./lib/ads";
 
 setupProStrip();

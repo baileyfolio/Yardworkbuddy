@@ -10,3 +10,9 @@ for (const id of ["disclaimer-footer", "disclaimer-near"]) {
 import { setupProStrip } from "./lib/proStrip";
 
 setupProStrip();
+
+// About page only: loads AdSense for visitors who are not active Pro subscribers.
+// On /privacy, /terms and the 404 page the ads module exits without doing anything.
+import { setupAds } from "./lib/ads";
+
+void setupAds();

@@ -40,6 +40,7 @@ import {
   type StorageLike,
 } from "./lib/quote";
 import { subscribeSnapshot, type CalcSnapshot } from "./lib/calcSnapshot";
+import { rememberProHint } from "./lib/ads";
 import { el, clear } from "./lib/dom";
 
 function $<T extends HTMLElement = HTMLElement>(sel: string): T {
@@ -484,6 +485,8 @@ const billingStatus = $("#pro-billing-status");
 async function refreshStatus(): Promise<Record<string, unknown>> {
   const { data } = await api("/api/pro/status", {});
   const active = data.active === true;
+  // Update the ad hint only when status is definitive (not on temporary failures).
+  if (active || data.error === undefined) rememberProHint(active);
   setProActive(active, active ? planDetail(data) : "", typeof data.accessCode === "string" ? data.accessCode : "");
   return data;
 }
@@ -563,6 +566,7 @@ async function handleCheckoutReturn(): Promise<void> {
   const { status, data } = await api("/api/pro/activate", { sessionId });
   if (status === 200 && data.active === true) {
     setProActive(true, planDetail(data), typeof data.accessCode === "string" ? data.accessCode : "");
+    rememberProHint(true);
     billingStatus.textContent = "";
     $("#pro-portal-status").textContent = "Thank you for subscribing. Save your Restore Access Code to use Pro on another device.";
   } else if (status === 503) {
