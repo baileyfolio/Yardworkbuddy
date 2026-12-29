@@ -129,3 +129,23 @@ Add Cloudflare rate-limiting rules (WAF, then Rate limiting rules) of about **10
 - `/api/pro/status`
 - `/api/geocode`
 - `/api/suggest`
+
+## SEO: canonical URLs, sitemap, www redirect and IndexNow
+
+- **Canonical form:** every page URL ends with a trailing slash (`https://yardworkbuddy.com/mulch-calculator/`, home `https://yardworkbuddy.com/`). Canonicals, `og:url`, the sitemap, nav, footer, internal links and JSON-LD URLs all use this form.
+- **Sitemap:** `public/sitemap.xml` lists every indexable route, including `/guides/` and the five guides, each with `<lastmod>`. Update `lastmod` when a page's content changes. The 404 page is not listed.
+- **www redirect:** `functions/_middleware.ts` sends `www.yardworkbuddy.com/*` to `https://yardworkbuddy.com/*` with the path and query kept (301 for GET/HEAD, 308 for other methods so POST bodies survive). This includes `/api/*` on www. It only runs if `www.yardworkbuddy.com` is attached to the Pages project as a custom domain. A Cloudflare Redirect Rule (Rules > Redirect Rules, wildcard `https://www.yardworkbuddy.com/*` to `https://yardworkbuddy.com/${1}`, 301, preserve query string) would do the same at the edge without invoking a Function.
+
+### IndexNow
+
+IndexNow lets participating search engines (Bing, Yandex, Seznam, Naver and others; not Google) know that pages changed. The key is `f3a96c47544c8146c09c298957819446`, published at `public/f3a96c47544c8146c09c298957819446.txt` (served as `text/plain` with the strict CSP).
+
+To notify IndexNow after a deploy:
+
+1. Deploy the site and confirm `https://yardworkbuddy.com/f3a96c47544c8146c09c298957819446.txt` shows the key.
+2. Optional check without sending anything: `node scripts/indexnow.mjs --dry-run`.
+3. Run `node scripts/indexnow.mjs`. It POSTs every URL in `public/sitemap.xml` to `https://api.indexnow.org/indexnow` with `host`, `key` and `keyLocation`. A 200 or 202 response means the submission was received.
+
+Run it only when pages are added or meaningfully changed; there is no need to ping on a schedule.
+
+**Alternative: Cloudflare Crawler Hints.** If the domain is proxied through Cloudflare, turning on Crawler Hints (dashboard: Caching > Configuration > Crawler Hints) lets Cloudflare send IndexNow notifications when content changes, with no script to run.

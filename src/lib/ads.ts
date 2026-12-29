@@ -32,6 +32,11 @@ export const AD_ELIGIBLE_PATHS: readonly string[] = [
   "/sod-calculator",
   "/raised-bed-soil-calculator",
   "/about",
+  "/guides/how-much-mulch-do-i-need",
+  "/guides/how-much-gravel-do-i-need",
+  "/guides/how-many-bags-of-mulch-in-a-yard",
+  "/guides/cubic-yards-of-gravel-calculator",
+  "/guides/how-much-topsoil-do-i-need",
 ];
 
 /** Query parameters that mark a checkout return; never show ads on those views. */

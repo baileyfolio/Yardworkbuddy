@@ -7,11 +7,11 @@ import { DISCLAIMER } from "../src/config/siteConfig";
 const root = join(__dirname, "..");
 
 const pages = [
-  { file: "mulch-calculator/index.html", calc: "mulch", canonical: "https://yardworkbuddy.com/mulch-calculator" },
-  { file: "gravel-calculator/index.html", calc: "gravel", canonical: "https://yardworkbuddy.com/gravel-calculator" },
-  { file: "topsoil-calculator/index.html", calc: "topsoil", canonical: "https://yardworkbuddy.com/topsoil-calculator" },
-  { file: "sod-calculator/index.html", calc: "sod", canonical: "https://yardworkbuddy.com/sod-calculator" },
-  { file: "raised-bed-soil-calculator/index.html", calc: "raised", canonical: "https://yardworkbuddy.com/raised-bed-soil-calculator" },
+  { file: "mulch-calculator/index.html", calc: "mulch", canonical: "https://yardworkbuddy.com/mulch-calculator/" },
+  { file: "gravel-calculator/index.html", calc: "gravel", canonical: "https://yardworkbuddy.com/gravel-calculator/" },
+  { file: "topsoil-calculator/index.html", calc: "topsoil", canonical: "https://yardworkbuddy.com/topsoil-calculator/" },
+  { file: "sod-calculator/index.html", calc: "sod", canonical: "https://yardworkbuddy.com/sod-calculator/" },
+  { file: "raised-bed-soil-calculator/index.html", calc: "raised", canonical: "https://yardworkbuddy.com/raised-bed-soil-calculator/" },
 ] as const;
 
 describe("default calculator selection", () => {
@@ -77,7 +77,7 @@ describe("SEO pages, about, footer, sitemap", () => {
     const email = privacy.match(/mailto:([^"]+)/)?.[1];
     expect(email).toBe("privacy@yardworkbuddy.com");
     expect(about).toContain(`mailto:${email}`);
-    for (const href of ["/", "/mulch-calculator", "/gravel-calculator", "/topsoil-calculator", "/sod-calculator", "/raised-bed-soil-calculator", "/privacy"]) {
+    for (const href of ["/", "/mulch-calculator/", "/gravel-calculator/", "/topsoil-calculator/", "/sod-calculator/", "/raised-bed-soil-calculator/", "/privacy/"]) {
       expect(about).toContain(`href="${href}"`);
     }
     expect(about).toContain("WGS84");
@@ -88,7 +88,7 @@ describe("SEO pages, about, footer, sitemap", () => {
     for (const file of files) {
       const html = readFileSync(join(root, file), "utf8");
       const footer = html.slice(html.indexOf("<footer"));
-      for (const href of ["/mulch-calculator", "/gravel-calculator", "/topsoil-calculator", "/sod-calculator", "/raised-bed-soil-calculator", "/about", "/privacy"]) {
+      for (const href of ["/mulch-calculator/", "/gravel-calculator/", "/topsoil-calculator/", "/sod-calculator/", "/raised-bed-soil-calculator/", "/about/", "/privacy/"]) {
         expect(footer, file + " " + href).toContain(`href="${href}"`);
       }
       const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
@@ -101,13 +101,13 @@ describe("SEO pages, about, footer, sitemap", () => {
     const xml = readFileSync(join(root, "public/sitemap.xml"), "utf8");
     for (const loc of [
       "https://yardworkbuddy.com/",
-      "https://yardworkbuddy.com/mulch-calculator",
-      "https://yardworkbuddy.com/gravel-calculator",
-      "https://yardworkbuddy.com/topsoil-calculator",
-      "https://yardworkbuddy.com/sod-calculator",
-      "https://yardworkbuddy.com/raised-bed-soil-calculator",
-      "https://yardworkbuddy.com/about",
-      "https://yardworkbuddy.com/privacy",
+      "https://yardworkbuddy.com/mulch-calculator/",
+      "https://yardworkbuddy.com/gravel-calculator/",
+      "https://yardworkbuddy.com/topsoil-calculator/",
+      "https://yardworkbuddy.com/sod-calculator/",
+      "https://yardworkbuddy.com/raised-bed-soil-calculator/",
+      "https://yardworkbuddy.com/about/",
+      "https://yardworkbuddy.com/privacy/",
     ]) {
       expect(xml).toContain(`<loc>${loc}</loc>`);
     }
