@@ -14,5 +14,10 @@ setupProStrip();
 // About page only: loads AdSense for visitors who are not active Pro subscribers.
 // On /privacy, /terms and the 404 page the ads module exits without doing anything.
 import { setupAds } from "./lib/ads";
+import { setupProCard } from "./lib/proCard";
+import { setupTour } from "./lib/tour";
+
+setupProCard();
+setupTour();
 
 void setupAds();
