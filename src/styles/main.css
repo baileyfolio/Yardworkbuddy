@@ -1834,3 +1834,206 @@ body.pro-active .ad-slot {
     display: none !important;
   }
 }
+
+/* "For contractors" Pro card (home and calculator pages) */
+.pro-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 32px;
+  padding: 16px 20px;
+  background: #f3f7f4;
+  border: 1px solid #d5e2d9;
+  border-left: 4px solid var(--brand-primary);
+  border-radius: 12px;
+}
+.pro-card[hidden] {
+  display: none;
+}
+.pro-card-eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+.pro-card-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+}
+.pro-card-benefits li::before {
+  content: "\2713";
+  margin-right: 6px;
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+.pro-card-cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+.pro-card-price {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pro-card-btn:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+/* Keep the card visually separate from the ad unit above it. */
+.ad-slot-below {
+  margin-bottom: 16px;
+}
+@media (max-width: 720px) {
+  .pro-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 4px 0 24px;
+    padding: 12px 14px;
+  }
+  .pro-card-benefits {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.9rem;
+  }
+}
+
+/* Tour triggers */
+.tour-start {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(250, 250, 247, 0.7);
+  border-radius: 999px;
+  background: transparent;
+  color: #fafaf7;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tour-start:hover {
+  background: rgba(250, 250, 247, 0.16);
+}
+.tour-start:focus-visible {
+  outline: 2px solid #fafaf7;
+  outline-offset: 2px;
+}
+.pro-tour-start {
+  margin-left: 8px;
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+.pro-tour-start:hover {
+  background: rgba(31, 78, 61, 0.08);
+}
+.pro-tour-start:focus-visible {
+  outline-color: var(--brand-primary);
+}
+.pro-back-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.footer-tour-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.footer-tour-link:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .welcome-tour {
+    padding: 0 8px;
+    font-size: 0.78rem;
+  }
+}
+
+/* Guided tour overlay */
+.tour-ring {
+  position: fixed;
+  z-index: 1200;
+  border: 3px solid #e0a526;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(15, 30, 24, 0.35);
+  pointer-events: none;
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
+.tour-ring[hidden],
+.tour-dialog[hidden] {
+  display: none;
+}
+.tour-dialog {
+  position: fixed;
+  z-index: 1201;
+  width: min(360px, calc(100vw - 16px));
+  padding: 16px 18px;
+  background: #ffffff;
+  color: #1d2b24;
+  border: 1px solid #d5e2d9;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(15, 30, 24, 0.25);
+}
+.tour-dialog-sheet {
+  top: auto !important;
+  left: 8px !important;
+  right: 8px;
+  bottom: 8px;
+  width: auto;
+}
+.tour-progress {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+.tour-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.tour-body {
+  margin: 0 0 14px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tour-skip {
+  margin-right: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring {
+    transition: none;
+  }
+}
+@media print {
+  .tour-ring,
+  .tour-dialog,
+  .pro-card,
+  .tour-start,
+  .footer-tour-link {
+    display: none !important;
+  }
+}

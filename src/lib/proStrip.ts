@@ -19,6 +19,8 @@ export interface ProStripState {
   welcomeVisible: boolean;
   /** True when the visitor dismissed the Pro strip before. */
   dismissed: boolean;
+  /** True when the page shows the "For contractors" Pro card, which replaces the strip. */
+  hasProCard?: boolean;
 }
 
 /** Normalize a path: drop trailing slashes and "index.html". */
@@ -37,6 +39,7 @@ export function shouldShowProStrip(state: ProStripState): boolean {
   if (isProPage(state.path)) return false;
   if (state.dismissed) return false;
   if (state.welcomeVisible) return false;
+  if (state.hasProCard) return false;
   return true;
 }
 
@@ -78,6 +81,8 @@ export function setupProStrip(doc: Document = document): void {
       path: window.location.pathname,
       welcomeVisible: welcome !== null && !welcome.hidden,
       dismissed: readDismissed(storage),
+      // Pages with the Pro card (home and calculator pages) never show the strip too.
+      hasProCard: doc.querySelector("#pro-card") !== null,
     });
   };
 

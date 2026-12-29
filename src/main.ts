@@ -1053,5 +1053,10 @@ setupWelcomeBanner();
 
 import { setupProStrip } from "./lib/proStrip";
 import { setupAds } from "./lib/ads";
+import { setupProCard } from "./lib/proCard";
+import { setupTour } from "./lib/tour";
+
+setupProCard();
+setupTour();
 
 setupProStrip();
