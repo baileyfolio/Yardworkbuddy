@@ -73,7 +73,7 @@ describe("Pro and Terms routes", () => {
     expect(d).toContain("$129/year");
     expect(d).toContain("auto-renews until canceled");
     expect(d).toContain("Cancel anytime in one click via Manage Subscription; access continues through the end of your billing period.");
-    expect(d).toContain("No prorated refunds for partial periods except as required by law.");
+    expect(d).toContain("No prorated refunds for partial periods except as required by law or under Link's refund policy.");
     expect(d).toContain('href="/terms"');
     expect(d).toContain('href="/privacy"');
   });
@@ -134,8 +134,11 @@ describe("privacy, footer, sitemap", () => {
     for (const file of ALL_PAGES.slice(0, 6)) {
       const html = read(file);
       const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-      expect(header, file).not.toContain("/pro");
-      expect(header, file).not.toContain("Pro");
+      // The approved header "Pro" link is the only Pro reference allowed in calculator headers.
+      const withoutProLink = header.replace('<a class="pro-nav-link" href="/pro/">Pro</a>', "");
+      expect(header, file).toContain('<a class="pro-nav-link" href="/pro/">Pro</a>');
+      expect(withoutProLink, file).not.toContain("/pro");
+      expect(withoutProLink, file).not.toContain("Pro");
     }
     expect(read("index.html")).not.toContain("pro-quote");
   });

@@ -19,6 +19,7 @@ export default defineConfig({
         raisedBed: resolve(__dirname, "raised-bed-soil-calculator/index.html"),
         pro: resolve(__dirname, "pro/index.html"),
         terms: resolve(__dirname, "terms/index.html"),
+        notFound: resolve(__dirname, "404.html"),
       },
     },
   },

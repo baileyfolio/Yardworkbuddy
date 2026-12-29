@@ -8,7 +8,7 @@
       name="description"
       content="Measure client yards on satellite imagery, calculate mulch, gravel, topsoil, sod, or raised-bed soil, and build a branded landscaping quote. Try the quote builder free; YardWork Buddy Pro removes the preview watermark."
     />
-    <link rel="preconnect" href="https://basemap.nationalmap.gov" crossorigin />
+    <link rel="preconnect" href="https://ibasemaps-api.arcgis.com" crossorigin />
     <link rel="canonical" href="https://yardworkbuddy.com/pro" />
     <meta name="theme-color" content="#1F4E3D" />
     <meta name="robots" content="index, follow" />
@@ -50,6 +50,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7 9 3 5 5l4 4" /><path d="m17 11 4 4-2 4-4-4" /><path d="m8 12 4 4 6-6-4-4Z" /><path d="m16 8 3-3" /><path d="M9 21a6 6 0 0 0-6-6" /></svg>
           <span>Satellite Map</span>
         </a>
+        <a class="pro-nav-link" href="/pro/">Pro</a>
       </div>
     </header>
 
@@ -80,6 +81,7 @@
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /></svg>
                 </button>
                 <ul class="address-suggestions" id="address-suggestions" role="listbox" aria-label="Address suggestions" hidden></ul>
+                <p class="esri-credit">Address search powered by Esri</p>
               </form>
               <p class="map-message" id="map-message" role="status" aria-live="polite"></p>
 
@@ -104,7 +106,7 @@
             </div>
             <p class="map-hint" id="map-hint">Find your address, then trace each bed or lawn. Use <strong>Subtract Cutout</strong> to remove a patio, pool, or tree inside an area.</p>
             <p class="map-attribution" id="map-attribution"></p>
-            <p class="imagery-note" id="imagery-note">Satellite imagery is from the USGS National Map (mostly USDA NAIP, about 1 m resolution, collected 2017–2021). It may be a few years old; zooming past level 16 enlarges the same image.</p>
+            <p class="imagery-note" id="imagery-note">Satellite imagery attribution appears on the map.</p>
           </section>
 
           <!-- Manual dimensions -->
@@ -429,7 +431,7 @@
                 <p class="pro-disclosure" id="pro-disclosure">
                   YardWork Buddy Pro costs <strong>$15/month</strong> or <strong>$129/year</strong> and <strong>auto-renews until canceled</strong>.
                   Cancel anytime in one click via Manage Subscription; access continues through the end of your billing period.
-                  No prorated refunds for partial periods except as required by law.
+                  No prorated refunds for partial periods except as required by law or under Link's refund policy.
                   By subscribing you agree to the <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.
                   Payments are processed securely by Stripe.
                 </p>

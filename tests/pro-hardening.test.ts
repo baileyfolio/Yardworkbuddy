@@ -36,6 +36,7 @@ const subscription = (over: Record<string, unknown> = {}) => ({
 });
 const session = (over: Record<string, unknown> = {}) => ({
   id: "cs_test_abc123",
+  created: Math.floor(Date.now() / 1000) - 60,
   mode: "subscription",
   status: "complete",
   payment_status: "paid",

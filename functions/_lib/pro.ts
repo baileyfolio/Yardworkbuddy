@@ -434,7 +434,12 @@ export function subscriptionPeriodEnd(sub: Record<string, unknown> | null): numb
   return null;
 }
 
-/** Determine plan from the subscription's price id, falling back to metadata. */
+/**
+ * Determine plan from the subscription's price id only.
+ * Only the two configured Pro prices (STRIPE_PRICE_MONTHLY / STRIPE_PRICE_ANNUAL) count;
+ * subscription metadata is never trusted, so another product on the same Stripe account
+ * cannot unlock Pro by carrying metadata.plan.
+ */
 export function subscriptionPlan(sub: Record<string, unknown> | null, env: ProEnv): Plan | null {
   if (!sub) return null;
   const monthly = priceForPlan(env, "monthly");
@@ -447,8 +452,6 @@ export function subscriptionPlan(sub: Record<string, unknown> | null, env: ProEn
       if (price && annual && price === annual) return "annual";
     }
   }
-  const meta = sub.metadata as Record<string, unknown> | undefined;
-  if (meta && isPlan(meta.plan)) return meta.plan;
   return null;
 }
 
