@@ -1,6 +1,6 @@
 import { SITE_URL, guardPost, isPlan, pricesConfigured, json, methodNotAllowed, priceForPlan, stripeKey, stripeRequest, type Plan, type ProEnv } from "../../_lib/pro";
 
-/** Plan-specific renewal disclosure for Stripe Checkout custom_text (exported for tests). */
+/** Plan-specific renewal disclosure, shown on /pro next to the plan buttons. Stripe rejects custom_text while Managed Payments is on, so it is not sent to Checkout. */
 export const RENEWAL_TEXT: Record<Plan, string> = {
   monthly:
     "Auto-renews at $15/month until canceled. Cancel anytime in Manage Subscription. See [Terms](https://yardworkbuddy.com/terms).",
@@ -24,11 +24,8 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
   form.set("line_items[0][price]", price);
   form.set("line_items[0][quantity]", "1");
   form.set("consent_collection[terms_of_service]", "required");
-  // Auto-renewal disclosure shown next to the required terms checkbox and under the Pay button.
-  // Stripe allows up to 1200 characters and Markdown links; the terms acceptance text must link the terms.
-  const renewalText = RENEWAL_TEXT[plan as Plan];
-  form.set("custom_text[terms_of_service_acceptance][message]", renewalText);
-  form.set("custom_text[submit][message]", renewalText);
+  // No custom_text: Stripe rejects it when Managed Payments (Link, LLC as merchant of record) is enabled.
+  // The auto-renewal disclosure is shown on /pro beside the plan buttons, and Terms acceptance is still required.
   form.set("allow_promotion_codes", "true");
   form.set("success_url", `${SITE_URL}/pro/?session_id={CHECKOUT_SESSION_ID}`);
   form.set("cancel_url", `${SITE_URL}/pro/?canceled=1`);
