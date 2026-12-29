@@ -88,11 +88,21 @@ describe("activate: subscription presence, ownership, and Pro price", () => {
     expect(res.headers.get("Set-Cookie")).toBeNull();
   });
 
-  it("still allows activation when no Pro prices are configured", async () => {
+  it("returns 503 billing_not_configured when Pro prices are not configured", async () => {
     const other = subscription({ items: { data: [{ price: { id: "price_other_product" } }] } });
     vi.stubGlobal("fetch", vi.fn(async () => stripeJson(session({ subscription: other }))));
-    const res = await activate({ request: post("activate", { sessionId: "cs_test_abc123" }), env: { STRIPE_SECRET_KEY: "sk_test_dummy", PRO_SESSION_SECRET: SECRET } });
-    expect(res.status).toBe(200);
+    const f = vi.fn(async () => stripeJson(session({ subscription: other })));
+    vi.stubGlobal("fetch", f);
+    for (const env of [
+      { STRIPE_SECRET_KEY: "sk_test_dummy", PRO_SESSION_SECRET: SECRET },
+      { STRIPE_SECRET_KEY: "sk_test_dummy", PRO_SESSION_SECRET: SECRET, STRIPE_PRICE_MONTHLY: "price_monthly" },
+      { STRIPE_SECRET_KEY: "sk_test_dummy", PRO_SESSION_SECRET: SECRET, STRIPE_PRICE_ANNUAL: "price_annual" },
+    ]) {
+      const res = await activate({ request: post("activate", { sessionId: "cs_test_abc123" }), env });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: "billing_not_configured" });
+    }
+    expect(f).not.toHaveBeenCalled();
   });
 
   it("mints the restore code with the customer's live epoch", async () => {
@@ -106,11 +116,11 @@ describe("activate: subscription presence, ownership, and Pro price", () => {
 describe("per-customer restore code revocation", () => {
   it("normalizes epochs and reads customer metadata", () => {
     expect(normalizeRestoreEpoch(undefined)).toBe("0");
-    expect(normalizeRestoreEpoch("bad epoch!")).toBe("0");
+    expect(normalizeRestoreEpoch("bad epoch!")).toBeNull();
     expect(normalizeRestoreEpoch(2)).toBe("2");
     expect(customerRestoreEpoch(customer())).toBe("0");
     expect(customerRestoreEpoch(customer("1"))).toBe("1");
-    expect(customerRestoreEpoch("cus_ABC123")).toBe("0");
+    expect(customerRestoreEpoch("cus_ABC123")).toBeNull();
   });
 
   it("binds the epoch into the signature", async () => {
@@ -177,7 +187,7 @@ describe("per-customer restore code revocation", () => {
   });
 
   it("status returns a restore code carrying the live epoch from the expanded customer", async () => {
-    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW + 86400 }, SECRET);
+    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW + 86400 , ep: "2" }, SECRET);
     const f = vi.fn(async () => stripeJson(subscription({ customer: customer("2") })));
     vi.stubGlobal("fetch", f);
     const res = await status({ request: post("status", {}, "ywb_pro=" + token), env: ENV });

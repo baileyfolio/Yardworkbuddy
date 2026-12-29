@@ -2,6 +2,7 @@ import {
   SUBSCRIPTION_ID_RE,
   cookieExpiry,
   customerRestoreEpoch,
+  epochMatches,
   guardPost,
   isActiveStatus,
   json,
@@ -14,6 +15,7 @@ import {
   stripeRequest,
   subscriptionPeriodEnd,
   subscriptionPlan,
+  pricesConfigured,
   verifyRestoreCode,
   type Plan,
   type ProEnv,
@@ -25,7 +27,7 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
 
   const key = stripeKey(context.env);
   const secret = sessionSecret(context.env);
-  if (!key || !secret) return json({ active: false, error: "billing_not_configured" }, 503);
+  if (!key || !secret || !pricesConfigured(context.env)) return json({ active: false, error: "billing_not_configured" }, 503);
 
   // Verify the HMAC before any Stripe call, so forged codes never reach Stripe.
   const claims = await verifyRestoreCode(guard.body.accessCode, secret);
@@ -52,7 +54,8 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
     customerObj = customerResult.data;
   }
   if ((customerObj as { deleted?: unknown }).deleted === true) return json({ active: false, error: "no_active_subscription" }, 403);
-  if (claims.epoch !== customerRestoreEpoch(customerObj)) {
+  const liveEpoch = customerRestoreEpoch(customerObj);
+  if (!epochMatches(claims.epoch, liveEpoch) || liveEpoch === null) {
     return json({ active: false, error: "access_code_revoked" }, 403);
   }
 
@@ -67,15 +70,11 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
     const customer = typeof sub.customer === "string" ? sub.customer : (sub.customer as { id?: unknown } | null)?.id;
     if (customer !== undefined && customer !== cid) continue;
     const plan = subscriptionPlan(sub, context.env);
-    // Prefer a subscription on a configured Pro price; accept another active subscription only if no prices are configured.
+    // Only a subscription on a configured Pro price unlocks Pro.
     if (plan) {
       chosen = sub;
       chosenPlan = plan;
       break;
-    }
-    if (!chosen && !context.env.STRIPE_PRICE_MONTHLY && !context.env.STRIPE_PRICE_ANNUAL) {
-      chosen = sub;
-      chosenPlan = "monthly";
     }
   }
   if (!chosen || !chosenPlan) return json({ active: false, error: "no_active_subscription" }, 403);
@@ -83,7 +82,7 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
   const periodEnd = subscriptionPeriodEnd(chosen);
   const now = nowSec();
   const exp = cookieExpiry(periodEnd, now);
-  const token = await signSession({ cid, sid: chosen.id as string, plan: chosenPlan, exp }, secret);
+  const token = await signSession({ cid, sid: chosen.id as string, plan: chosenPlan, exp, ep: liveEpoch }, secret);
   return json({ active: true, plan: chosenPlan, currentPeriodEnd: periodEnd }, 200, { "Set-Cookie": sessionCookie(token, exp - now) });
 };
 

@@ -1,4 +1,4 @@
-import { SITE_URL, guardPost, isPlan, json, methodNotAllowed, priceForPlan, stripeKey, stripeRequest, type Plan, type ProEnv } from "../../_lib/pro";
+import { SITE_URL, guardPost, isPlan, pricesConfigured, json, methodNotAllowed, priceForPlan, stripeKey, stripeRequest, type Plan, type ProEnv } from "../../_lib/pro";
 
 export const onRequestPost = async (context: { request: Request; env: ProEnv }): Promise<Response> => {
   const guard = await guardPost(context.request);
@@ -9,7 +9,7 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
 
   const key = stripeKey(context.env);
   const price = priceForPlan(context.env, plan as Plan);
-  if (!key || !price) return json({ error: "billing_not_configured" }, 503);
+  if (!key || !price || !pricesConfigured(context.env)) return json({ error: "billing_not_configured" }, 503);
 
   const form = new URLSearchParams();
   form.set("mode", "subscription");
