@@ -94,4 +94,26 @@ Stripe dashboard setup: create the two recurring prices, add a Terms of Service 
 
 Endpoints (all POST, JSON, same-origin): `/api/pro/checkout`, `/api/pro/activate`, `/api/pro/status`, `/api/pro/restore`, `/api/pro/portal`.
 
-Restore Access Code revocation: codes are bound to the Stripe customer's `metadata.ywb_restore_epoch` (default `0`). To revoke one customer's leaked code, set `ywb_restore_epoch` on that Stripe customer to a new value (for example `1`). The customer then gets a new code from the Pro page while their session is active. Other customers are unaffected, and `PRO_SESSION_SECRET` does not need to change.
+Restore Access Code and session revocation: Restore Access Codes and the signed `ywb_pro` session cookie are both bound to the Stripe customer's `metadata.ywb_restore_epoch` (default `0` when the metadata key is absent). Use integer values `1`, `2`, `3`, and so on. A metadata value that is present but invalid never matches, so that customer's codes and sessions are denied until the value is fixed.
+
+To revoke one customer's Restore Access Codes **and** end that customer's active Pro sessions on every device:
+
+1. In the Stripe Dashboard, open **Customers** and select the customer.
+2. In the **Metadata** section, choose **Edit metadata** (or **Add metadata**).
+3. Set the key `ywb_restore_epoch` to the next integer (for example `1` if it was unset, or `2` if it was `1`) and save.
+
+On the next status check, sessions issued under the old epoch are rejected and the cookie is cleared. Old Restore Access Codes return `403 access_code_revoked`, and the billing portal refuses old sessions. The customer can regain access by completing checkout again. Other customers are unaffected, and `PRO_SESSION_SECRET` does not need to change.
+
+Billing is enabled only when `STRIPE_SECRET_KEY`, `PRO_SESSION_SECRET`, `STRIPE_PRICE_MONTHLY`, and `STRIPE_PRICE_ANNUAL` are all set. Pro is granted only for an active subscription on one of those two Pro prices.
+
+### Recommended Cloudflare rate limiting
+
+Add Cloudflare rate-limiting rules (WAF, then Rate limiting rules) of about **10 requests per minute per IP** for each of these endpoints before going live:
+
+- `/api/pro/checkout`
+- `/api/pro/activate`
+- `/api/pro/restore`
+- `/api/pro/portal`
+- `/api/pro/status`
+- `/api/geocode`
+- `/api/suggest`

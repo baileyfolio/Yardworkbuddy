@@ -69,7 +69,7 @@ const checkoutSession = (over: Record<string, unknown> = {}) => ({
   mode: "subscription",
   status: "complete",
   payment_status: "paid",
-  customer: "cus_ABC123",
+  customer: { id: "cus_ABC123", object: "customer", metadata: {} },
   subscription: subscription(),
   metadata: { plan: "annual" },
   ...over,
@@ -87,29 +87,29 @@ describe("functions/_lib/pro signing", () => {
   });
 
   it("signs and verifies a session cookie payload", async () => {
-    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW + 1000 }, SECRET);
+    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW + 1000 , ep: "0" }, SECRET);
     expect(token.startsWith("v1.")).toBe(true);
-    expect(await verifySession(token, SECRET)).toEqual({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW + 1000 });
+    expect(await verifySession(token, SECRET)).toEqual({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW + 1000 , ep: "0" });
   });
 
   it("rejects a tampered signature or payload", async () => {
-    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "monthly", exp: NOW + 1000 }, SECRET);
+    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "monthly", exp: NOW + 1000 , ep: "0" }, SECRET);
     const [v, body, sig] = token.split(".") as [string, string, string];
     const flipped = sig.slice(0, -2) + (sig.endsWith("AA") ? "BB" : "AA");
     expect(await verifySession(`${v}.${body}.${flipped}`, SECRET)).toBeNull();
-    const forgedBody = b64urlEncode(new TextEncoder().encode(JSON.stringify({ cid: "cus_OTHER", sid: "sub_123", plan: "monthly", exp: NOW + 1000 })));
+    const forgedBody = b64urlEncode(new TextEncoder().encode(JSON.stringify({ cid: "cus_OTHER", sid: "sub_123", plan: "monthly", exp: NOW + 1000 , ep: "0" })));
     expect(await verifySession(`${v}.${forgedBody}.${sig}`, SECRET)).toBeNull();
     expect(await verifySession(token, SECRET + "different")).toBeNull();
     expect(await verifySession(token, "")).toBeNull();
   });
 
   it("rejects expired tokens", async () => {
-    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "monthly", exp: NOW - 1 }, SECRET);
+    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "monthly", exp: NOW - 1 , ep: "0" }, SECRET);
     expect(await verifySession(token, SECRET)).toBeNull();
   });
 
   it("keeps session cookies and restore codes domain-separated", async () => {
-    const code = await makeRestoreCode("cus_ABC123", SECRET);
+    const code = await makeRestoreCode("cus_ABC123", SECRET, "0");
     expect(code.startsWith("ywb1.")).toBe(true);
     expect(await verifyRestoreCode(code, SECRET)).toEqual({ cid: "cus_ABC123", epoch: "0" });
     expect(await verifyRestoreCode(code, SECRET + "x")).toBeNull();
@@ -119,13 +119,13 @@ describe("functions/_lib/pro signing", () => {
     expect(await verifySession("v1." + code.split(".").slice(1).join("."), SECRET)).toBeNull();
 
     // A session cookie cannot be used as a restore code.
-    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "monthly", exp: NOW + 1000 }, SECRET);
+    const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "monthly", exp: NOW + 1000 , ep: "0" }, SECRET);
     expect(await verifyRestoreCode(token, SECRET)).toBeNull();
     expect(await verifyRestoreCode("ywb1." + token.split(".").slice(1).join("."), SECRET)).toBeNull();
   });
 
   it("rejects tampered restore codes and bare emails", async () => {
-    const code = await makeRestoreCode("cus_ABC123", SECRET);
+    const code = await makeRestoreCode("cus_ABC123", SECRET, "0");
     const other = b64urlEncode(new TextEncoder().encode("cus_VICTIM"));
     const cp = code.split(".");
     expect(await verifyRestoreCode("ywb1." + other + "." + cp[2] + "." + cp[3], SECRET)).toBeNull();
@@ -283,7 +283,7 @@ describe("POST /api/pro/activate", () => {
 });
 
 async function validCookie(): Promise<string> {
-  const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW + 86400 }, SECRET);
+  const token = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW + 86400 , ep: "0" }, SECRET);
   return `ywb_pro=${token}`;
 }
 
@@ -292,7 +292,7 @@ describe("POST /api/pro/status", () => {
     expect(await (await status({ request: post("status", {}), env: ENV })).json()).toEqual({ active: false });
     const tampered = await status({ request: post("status", {}, {}, "ywb_pro=v1.abc.def"), env: ENV });
     expect(await tampered.json()).toEqual({ active: false });
-    const expired = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW - 5 }, SECRET);
+    const expired = await signSession({ cid: "cus_ABC123", sid: "sub_123", plan: "annual", exp: NOW - 5 , ep: "0" }, SECRET);
     expect(await (await status({ request: post("status", {}, {}, `ywb_pro=${expired}`), env: ENV })).json()).toEqual({ active: false });
   });
 
@@ -338,7 +338,7 @@ describe("POST /api/pro/restore", () => {
   });
 
   it("restores Pro for a valid code with an active subscription", async () => {
-    const code = await makeRestoreCode("cus_ABC123", SECRET);
+    const code = await makeRestoreCode("cus_ABC123", SECRET, "0");
     const fetchMock = vi.fn(async () => stripeJson({ data: [subscription({ status: "canceled" }), subscription({ id: "sub_456" })] }));
     vi.stubGlobal("fetch", fetchMock);
     const res = await restore({ request: post("restore", { accessCode: code }), env: ENV });
@@ -349,7 +349,7 @@ describe("POST /api/pro/restore", () => {
   });
 
   it("returns 403 when there is no active Pro subscription", async () => {
-    const code = await makeRestoreCode("cus_ABC123", SECRET);
+    const code = await makeRestoreCode("cus_ABC123", SECRET, "0");
     vi.stubGlobal("fetch", vi.fn(async () => stripeJson({ data: [subscription({ status: "past_due" })] })));
     const res = await restore({ request: post("restore", { accessCode: code }), env: ENV });
     expect(res.status).toBe(403);
@@ -368,16 +368,27 @@ describe("POST /api/pro/portal", () => {
   });
 
   it("creates a billing portal session and validates the URL", async () => {
-    const fetchMock = vi.fn(async () => stripeJson({ url: "https://billing.stripe.com/p/session/abc" }));
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const u = String(url);
+      if (u.includes("/v1/customers/")) return stripeJson({ id: "cus_ABC123", object: "customer", metadata: {} });
+      if (u.includes("/v1/subscriptions/")) return stripeJson(subscription());
+      return stripeJson({ url: "https://billing.stripe.com/p/session/abc" });
+    });
     vi.stubGlobal("fetch", fetchMock);
     const res = await portal({ request: post("portal", {}, {}, await validCookie()), env: ENV });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ url: "https://billing.stripe.com/p/session/abc" });
-    const form = new URLSearchParams(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    const portalCall = fetchMock.mock.calls.find((c) => String((c as unknown as [string])[0]).includes("/v1/billing_portal/sessions")) as unknown as [string, RequestInit];
+    const form = new URLSearchParams(String(portalCall[1].body));
     expect(form.get("customer")).toBe("cus_ABC123");
     expect(form.get("return_url")).toBe("https://yardworkbuddy.com/pro/");
 
-    vi.stubGlobal("fetch", vi.fn(async () => stripeJson({ url: "https://evil.example/" })));
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request) => {
+      const u = String(url);
+      if (u.includes("/v1/customers/")) return stripeJson({ id: "cus_ABC123", object: "customer", metadata: {} });
+      if (u.includes("/v1/subscriptions/")) return stripeJson(subscription());
+      return stripeJson({ url: "https://evil.example/" });
+    }));
     expect((await portal({ request: post("portal", {}, {}, await validCookie()), env: ENV })).status).toBe(502);
   });
 });

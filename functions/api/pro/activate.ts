@@ -7,7 +7,7 @@ import {
   guardPost,
   idOf,
   isActiveStatus,
-  isPlan,
+  epochMatches,
   json,
   makeRestoreCode,
   methodNotAllowed,
@@ -19,8 +19,8 @@ import {
   stripeRequest,
   subscriptionPeriodEnd,
   subscriptionPlan,
-  priceForPlan,
-  type Plan,
+  pricesConfigured,
+
   type ProEnv,
 } from "../../_lib/pro";
 
@@ -35,7 +35,7 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
 
   const key = stripeKey(context.env);
   const secret = sessionSecret(context.env);
-  if (!key || !secret) return json({ error: "billing_not_configured" }, 503);
+  if (!key || !secret || !pricesConfigured(context.env)) return json({ error: "billing_not_configured" }, 503);
 
   const result = await stripeRequest(key, "GET", `/v1/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=subscription&expand[]=customer`);
   if (!result.ok || !result.data) {
@@ -59,20 +59,19 @@ export const onRequestPost = async (context: { request: Request; env: ProEnv }):
     return json({ active: false, error: "subscription_inactive" }, 402);
   }
 
-  // When Pro prices are configured, the subscription must be on one of them, so another
+  // The subscription must be on one of the configured Pro prices, so another
   // product on the same Stripe account cannot unlock Pro.
-  const pricesConfigured = Boolean(priceForPlan(context.env, "monthly") || priceForPlan(context.env, "annual"));
-  const matchedPlan = subscriptionPlan(subObj, context.env);
-  if (pricesConfigured && !matchedPlan) return json({ active: false, error: "not_pro_subscription" }, 402);
+  const plan = subscriptionPlan(subObj, context.env);
+  if (!plan) return json({ active: false, error: "not_pro_subscription" }, 402);
 
-  const metaPlan = (s.metadata as Record<string, unknown> | undefined)?.plan;
-  const plan: Plan = matchedPlan ?? (isPlan(metaPlan) ? metaPlan : "monthly");
+  // customer is expanded above, so the live revocation epoch needs no extra Stripe call.
+  const epoch = customerRestoreEpoch(s.customer);
+  if (epoch === null || !epochMatches(epoch, epoch)) return json({ active: false, error: "customer_unavailable" }, 402);
   const periodEnd = subscriptionPeriodEnd(subObj);
   const now = nowSec();
   const exp = cookieExpiry(periodEnd, now);
-  const token = await signSession({ cid, sid, plan, exp }, secret);
-  // customer is expanded above, so the live revocation epoch needs no extra Stripe call.
-  const accessCode = await makeRestoreCode(cid, secret, customerRestoreEpoch(s.customer));
+  const token = await signSession({ cid, sid, plan, exp, ep: epoch }, secret);
+  const accessCode = await makeRestoreCode(cid, secret, epoch);
 
   return json({ active: true, plan, currentPeriodEnd: periodEnd, accessCode }, 200, { "Set-Cookie": sessionCookie(token, exp - now) });
 };

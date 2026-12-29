@@ -157,6 +157,11 @@ export function isPlan(v: unknown): v is Plan {
   return v === "monthly" || v === "annual";
 }
 
+/** Billing is configured only when the Stripe key and BOTH Pro price ids are set. */
+export function pricesConfigured(env: ProEnv): boolean {
+  return Boolean(priceForPlan(env, "monthly") && priceForPlan(env, "annual"));
+}
+
 // ---------- Base64url ----------
 
 export function b64urlEncode(bytes: Uint8Array): string {
@@ -205,6 +210,8 @@ export interface SessionPayload {
   plan: Plan;
   /** Unix seconds. */
   exp: number;
+  /** Per-customer revocation epoch at the time the session was issued. */
+  ep: string;
 }
 
 export const CUSTOMER_ID_RE = /^cus_[A-Za-z0-9]{1,240}$/;
@@ -212,7 +219,7 @@ export const SUBSCRIPTION_ID_RE = /^sub_[A-Za-z0-9]{1,240}$/;
 export const CHECKOUT_SESSION_ID_RE = /^cs_(test|live)_[A-Za-z0-9_]{1,240}$/;
 
 export async function signSession(payload: SessionPayload, secret: string): Promise<string> {
-  const body = b64urlEncode(enc.encode(JSON.stringify({ cid: payload.cid, sid: payload.sid, plan: payload.plan, exp: payload.exp })));
+  const body = b64urlEncode(enc.encode(JSON.stringify({ cid: payload.cid, sid: payload.sid, plan: payload.plan, exp: payload.exp, ep: payload.ep })));
   const sig = await hmacSign(secret, SESSION_PREFIX + body);
   return `v1.${body}.${b64urlEncode(sig)}`;
 }
@@ -238,7 +245,8 @@ export async function verifySession(token: string | null | undefined, secret: st
   if (typeof p.sid !== "string" || !SUBSCRIPTION_ID_RE.test(p.sid)) return null;
   if (!isPlan(p.plan)) return null;
   if (typeof p.exp !== "number" || !Number.isFinite(p.exp) || p.exp <= nowSec) return null;
-  return { cid: p.cid, sid: p.sid, plan: p.plan, exp: p.exp };
+  if (typeof p.ep !== "string" || !RESTORE_EPOCH_RE.test(p.ep)) return null;
+  return { cid: p.cid, sid: p.sid, plan: p.plan, exp: p.exp, ep: p.ep };
 }
 
 /**
@@ -253,26 +261,42 @@ export async function verifySession(token: string | null | undefined, secret: st
  */
 export const RESTORE_EPOCH_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
-export function normalizeRestoreEpoch(v: unknown): string {
+/**
+ * Normalize an epoch value. Missing (undefined/null) defaults to "0".
+ * A present-but-invalid value returns null, which never matches any epoch (fail closed).
+ */
+export function normalizeRestoreEpoch(v: unknown): string | null {
+  if (v === undefined || v === null) return "0";
   if (typeof v === "number" && Number.isSafeInteger(v) && v >= 0) return String(v);
   if (typeof v === "string" && RESTORE_EPOCH_RE.test(v.trim())) return v.trim();
-  return "0";
+  return null;
 }
 
-/** Read metadata.ywb_restore_epoch from an expanded Stripe customer object (default "0"). */
-export function customerRestoreEpoch(customer: unknown): string {
-  if (typeof customer !== "object" || customer === null) return "0";
+/**
+ * Read metadata.ywb_restore_epoch from an expanded Stripe customer object (default "0").
+ * Returns null when the customer is not an expanded object or the value is present but invalid.
+ */
+export function customerRestoreEpoch(customer: unknown): string | null {
+  if (typeof customer !== "object" || customer === null) return null;
+  if ((customer as { deleted?: unknown }).deleted === true) return null;
   const meta = (customer as { metadata?: unknown }).metadata;
-  if (typeof meta !== "object" || meta === null) return "0";
+  if (meta === undefined || meta === null) return "0";
+  if (typeof meta !== "object") return null;
   return normalizeRestoreEpoch((meta as Record<string, unknown>).ywb_restore_epoch);
+}
+
+/** True only when both epochs are valid strings and equal. */
+export function epochMatches(a: string | null | undefined, b: string | null | undefined): boolean {
+  return typeof a === "string" && typeof b === "string" && RESTORE_EPOCH_RE.test(a) && a === b;
 }
 
 function restoreMessage(cid: string, epoch: string): string {
   return RESTORE_PREFIX + cid + ":" + epoch;
 }
 
-export async function makeRestoreCode(cid: string, secret: string, epoch = "0"): Promise<string> {
-  const e = normalizeRestoreEpoch(epoch);
+export async function makeRestoreCode(cid: string, secret: string, epoch: string): Promise<string> {
+  const e = epoch;
+  if (!RESTORE_EPOCH_RE.test(e)) throw new Error("invalid epoch");
   const sig = await hmacSign(secret, restoreMessage(cid, e));
   return `ywb1.${b64urlEncode(enc.encode(cid))}.${b64urlEncode(enc.encode(e))}.${b64urlEncode(sig)}`;
 }
