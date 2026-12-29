@@ -17,6 +17,8 @@ export default defineConfig({
         topsoil: resolve(__dirname, "topsoil-calculator/index.html"),
         sod: resolve(__dirname, "sod-calculator/index.html"),
         raisedBed: resolve(__dirname, "raised-bed-soil-calculator/index.html"),
+        pro: resolve(__dirname, "pro/index.html"),
+        terms: resolve(__dirname, "terms/index.html"),
       },
     },
   },
