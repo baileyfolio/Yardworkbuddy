@@ -84,8 +84,8 @@ export const siteConfig: SiteConfig = {
   },
 
   ads: {
-    enabled: false,
-    adsenseClient: "",
+    enabled: true,
+    adsenseClient: "ca-pub-8932998206979080",
     slots: {
       belowResult: { id: "slot-below-result", minHeightPx: 90, adsenseSlot: "" },
       rightRail: { id: "slot-right-rail", minHeightPx: 250, adsenseSlot: "" },

@@ -1,3 +1,1 @@
-# ads.txt placeholder for yardworkbuddy.com
-# Before enabling Google AdSense, replace the line below with the publisher line from the AdSense account:
-# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+google.com, pub-8932998206979080, DIRECT, f08c47fec0942fa0

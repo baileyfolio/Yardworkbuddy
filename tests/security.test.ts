@@ -67,7 +67,7 @@ describe("security & compliance hygiene", () => {
   it("includes the privacy disclosures", () => {
     const p = readFileSync(join(root, "privacy/index.html"), "utf8");
     expect(p).toContain("https://policies.google.com/technologies/partner-sites");
-    expect(p).toContain("CCPA/CPRA");
+    expect(p).toContain("Your US state privacy rights (California and other states)");
     expect(p).toMatch(/adssettings\.google\.com/);
     expect(p).toMatch(/in your browser/);
   });

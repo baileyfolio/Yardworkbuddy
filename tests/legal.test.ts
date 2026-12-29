@@ -76,7 +76,9 @@ describe("legal compliance updates (December 29, 2026)", () => {
     for (const page of ["terms/index.html", "privacy/index.html", "about/index.html"]) {
       const html = read(page);
       expect(html, page).toContain(EMAIL_OFF);
-      expect(html.split("mailto:").length - 1, page).toBe(1);
+      // Privacy also lists the contact email in the US state privacy rights section (Legal, ads batch).
+      expect(html.split("mailto:").length - 1, page).toBe(page === "privacy/index.html" ? 2 : 1);
+      expect(html.split(EMAIL_OFF).length - 1, page).toBe(html.split("mailto:").length - 1);
     }
     const dist = join(root, "dist");
     if (existsSync(dist)) {
