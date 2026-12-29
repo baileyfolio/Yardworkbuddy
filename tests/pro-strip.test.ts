@@ -41,7 +41,12 @@ describe("Pro nav link", () => {
     for (const route of ROUTES) {
       const html = read(route);
       const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-      expect(header, route).toContain('<a class="pro-nav-link" href="/pro/">Pro</a>');
+      // On /pro the Pro link is marked as the current page.
+      const expected =
+        route === "pro/index.html"
+          ? '<a class="pro-nav-link" href="/pro/" aria-current="page">Pro</a>'
+          : '<a class="pro-nav-link" href="/pro/">Pro</a>';
+      expect(header, route).toContain(expected);
     }
   });
 });

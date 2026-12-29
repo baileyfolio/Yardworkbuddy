@@ -1791,3 +1791,46 @@ body.pro-active .ad-slot {
     display: none !important;
   }
 }
+
+/* /pro: back link to the free calculators */
+.pro-back-nav {
+  padding-top: 12px;
+}
+.pro-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--brand-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.pro-back-link:hover {
+  background: rgba(31, 78, 61, 0.08);
+}
+.pro-back-link:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+.pro-page .pro-back-nav + main .hero {
+  padding-top: 12px;
+}
+@media (max-width: 640px) {
+  .pro-back-nav {
+    padding-top: 8px;
+  }
+  .pro-back-link {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 0.85rem;
+  }
+}
+@media print {
+  .pro-back-nav {
+    display: none !important;
+  }
+}
