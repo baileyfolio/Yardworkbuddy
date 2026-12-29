@@ -70,7 +70,7 @@ describe("Your Privacy Choices", () => {
       const html = read(page);
       const footer = html.slice(html.indexOf("<footer"));
       expect(footer, page).toContain(
-        '<a href="/privacy">Privacy Policy</a>\n          <a href="/privacy/#your-privacy-choices" data-privacy-choices>Your Privacy Choices</a>',
+        '<a href="/privacy/">Privacy Policy</a>\n          <a href="/privacy/#your-privacy-choices" data-privacy-choices>Your Privacy Choices</a>',
       );
       expect(html.match(/data-privacy-choices/g)?.length, page).toBe(1);
     }

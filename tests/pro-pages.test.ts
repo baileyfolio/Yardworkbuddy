@@ -45,7 +45,7 @@ describe("Pro and Terms routes", () => {
     expect(pro).toContain('data-pro="true"');
     expect(pro).toContain('src="/src/main.ts"');
     expect(pro).toContain('src="/src/pro.ts"');
-    expect(pro).toContain('<link rel="canonical" href="https://yardworkbuddy.com/pro" />');
+    expect(pro).toContain('<link rel="canonical" href="https://yardworkbuddy.com/pro/" />');
   });
 
   it("includes the quote builder fields, preview watermark, restore panel, and portal button", () => {
@@ -74,8 +74,8 @@ describe("Pro and Terms routes", () => {
     expect(d).toContain("auto-renews until canceled");
     expect(d).toContain("Cancel anytime in one click via Manage Subscription; access continues through the end of your billing period.");
     expect(d).toContain("No prorated refunds for partial periods except as required by law or under Link's refund policy.");
-    expect(d).toContain('href="/terms"');
-    expect(d).toContain('href="/privacy"');
+    expect(d).toContain('href="/terms/"');
+    expect(d).toContain('href="/privacy/"');
   });
 
   it("covers every required Terms clause", () => {
@@ -106,7 +106,7 @@ describe("Pro and Terms routes", () => {
     ]) {
       expect(t, needle).toContain(needle);
     }
-    expect(t).toContain('<link rel="canonical" href="https://yardworkbuddy.com/terms" />');
+    expect(t).toContain('<link rel="canonical" href="https://yardworkbuddy.com/terms/" />');
   });
 });
 
@@ -128,8 +128,8 @@ describe("privacy, footer, sitemap", () => {
     for (const file of ALL_PAGES) {
       const html = read(file);
       const footer = html.slice(html.indexOf("<footer"));
-      expect(footer, file).toContain('href="/pro"');
-      expect(footer, file).toContain('href="/terms"');
+      expect(footer, file).toContain('href="/pro/"');
+      expect(footer, file).toContain('href="/terms/"');
     }
     for (const file of ALL_PAGES.slice(0, 6)) {
       const html = read(file);
@@ -143,12 +143,12 @@ describe("privacy, footer, sitemap", () => {
     expect(read("index.html")).not.toContain("pro-quote");
   });
 
-  it("lists all 10 canonical URLs in the sitemap", () => {
+  it("lists all 16 canonical URLs in the sitemap", () => {
     const xml = read("public/sitemap.xml");
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toHaveLength(10);
-    expect(locs).toContain("https://yardworkbuddy.com/pro");
-    expect(locs).toContain("https://yardworkbuddy.com/terms");
+    expect(locs).toHaveLength(16);
+    expect(locs).toContain("https://yardworkbuddy.com/pro/");
+    expect(locs).toContain("https://yardworkbuddy.com/terms/");
   });
 });
 

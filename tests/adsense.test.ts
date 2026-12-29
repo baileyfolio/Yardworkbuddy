@@ -42,7 +42,7 @@ const AD_PAGES = [
 const NO_AD_PAGES = ["pro/index.html", "terms/index.html", "privacy/index.html", "404.html"];
 
 const STRICT_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://basemap.nationalmap.gov https://ibasemaps-api.arcgis.com https://api.mapbox.com; font-src 'self'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
+  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://basemap.nationalmap.gov https://ibasemaps-api.arcgis.com https://api.mapbox.com https://another.directory; font-src 'self'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
 
 const ADS_TXT = "google.com, pub-8932998206979080, DIRECT, f08c47fec0942fa0\n";
 
@@ -154,7 +154,7 @@ describe("ad units", () => {
 describe("ads module gating", () => {
   it("treats only the calculator pages, home, and about as ad-eligible", () => {
     expect([...AD_ELIGIBLE_PATHS].sort()).toEqual(
-      ["/", "/about", "/gravel-calculator", "/mulch-calculator", "/raised-bed-soil-calculator", "/sod-calculator", "/topsoil-calculator"].sort(),
+      ["/", "/about", "/gravel-calculator", "/mulch-calculator", "/raised-bed-soil-calculator", "/sod-calculator", "/topsoil-calculator", "/guides/how-much-mulch-do-i-need", "/guides/how-much-gravel-do-i-need", "/guides/how-many-bags-of-mulch-in-a-yard", "/guides/cubic-yards-of-gravel-calculator", "/guides/how-much-topsoil-do-i-need"].sort(),
     );
     for (const p of ["/", "/mulch-calculator/", "/about/", "/index.html"]) expect(isAdEligiblePage(p), p).toBe(true);
     for (const p of ["/pro", "/pro/", "/terms", "/privacy", "/404.html", "/nope"]) expect(isAdEligiblePage(p), p).toBe(false);
@@ -290,6 +290,7 @@ describe("CSP for AdSense", () => {
       "/sod-calculator", "/sod-calculator/",
       "/raised-bed-soil-calculator", "/raised-bed-soil-calculator/",
       "/about", "/about/",
+      "/guides/*", "/guides/*/",
     ];
     const withAds = rules().filter((r) => r.lines.some((l) => l.includes("googlesyndication")));
     expect(withAds.map((r) => r.path).sort()).toEqual([...adPaths].sort());

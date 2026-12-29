@@ -5,29 +5,29 @@
     <meta name="google-adsense-account" content="ca-pub-8932998206979080" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Gravel Calculator: Cubic Yards, Tons &amp; Depth | YardWork Buddy</title>
-    <meta name="description" content="Estimate gravel and stone for paths, driveways, and beds. Convert traced square footage and depth into cubic yards and tons." />
+    <meta name="description" content="Trace paths, driveways or beds on a satellite map or enter dimensions, then calculate gravel and stone in cubic yards, tons and truck loads." />
     <link rel="preconnect" href="https://ibasemaps-api.arcgis.com" crossorigin />
-    <link rel="canonical" href="https://yardworkbuddy.com/gravel-calculator" />
+    <link rel="canonical" href="https://yardworkbuddy.com/gravel-calculator/" />
     <meta name="theme-color" content="#1F4E3D" />
     <meta name="robots" content="index, follow" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="YardWork Buddy" />
     <meta property="og:title" content="Gravel Calculator: Cubic Yards, Tons &amp; Depth | YardWork Buddy" />
-    <meta property="og:description" content="Estimate gravel and stone for paths, driveways, and beds. Convert traced square footage and depth into cubic yards and tons." />
-    <meta property="og:url" content="https://yardworkbuddy.com/gravel-calculator" />
+    <meta property="og:description" content="Trace paths, driveways or beds on a satellite map or enter dimensions, then calculate gravel and stone in cubic yards, tons and truck loads." />
+    <meta property="og:url" content="https://yardworkbuddy.com/gravel-calculator/" />
     <meta property="og:image" content="https://yardworkbuddy.com/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gravel Calculator: Cubic Yards, Tons &amp; Depth | YardWork Buddy" />
-    <meta name="twitter:description" content="Estimate gravel and stone for paths, driveways, and beds. Convert traced square footage and depth into cubic yards and tons." />
+    <meta name="twitter:description" content="Trace paths, driveways or beds on a satellite map or enter dimensions, then calculate gravel and stone in cubic yards, tons and truck loads." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "YardWork Buddy Mulch & Yard Materials Calculator",
-        "url": "https://yardworkbuddy.com/gravel-calculator",
+        "name": "YardWork Buddy Gravel Calculator",
+        "url": "https://yardworkbuddy.com/gravel-calculator/",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -61,6 +61,7 @@
           <button type="button" class="pill" data-calc="topsoil" aria-pressed="false">Topsoil</button>
           <button type="button" class="pill" data-calc="sod" aria-pressed="false">Sod</button>
           <button type="button" class="pill" data-calc="raised" aria-pressed="false">Raised Bed</button>
+          <a class="pill pill-link" href="/guides/">Guides</a>
         </nav>
         <a class="btn btn-ghost btn-jump" href="#satellite">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7 9 3 5 5l4 4" /><path d="m17 11 4 4-2 4-4-4" /><path d="m8 12 4 4 6-6-4-4Z" /><path d="m16 8 3-3" /><path d="M9 21a6 6 0 0 0-6-6" /></svg>
@@ -192,7 +193,7 @@
 
           <!-- Material inputs -->
           <section class="card inputs-card" aria-labelledby="inputs-title">
-            <h2 class="card-title" id="inputs-title">Mulch Settings</h2>
+            <h2 class="card-title" id="inputs-title">Gravel &amp; Stone Settings</h2>
 
             <div class="calc-inputs" data-inputs="mulch">
               <fieldset>
@@ -382,6 +383,24 @@
           <ins class="adsbygoogle" data-ad-client="ca-pub-8932998206979080" data-ad-slot="TODO_SLOT_CONTENT" data-ad-format="auto" data-full-width-responsive="true"></ins>
         </div>
 
+        <nav class="related-links" aria-labelledby="related-title">
+          <h2 id="related-title">Related Guides and Calculators</h2>
+          <h3>Guides</h3>
+          <ul>
+            <li><a href="/guides/how-much-gravel-do-i-need/">How much gravel do I need?</a></li>
+            <li><a href="/guides/cubic-yards-of-gravel-calculator/">Cubic yards of gravel: yards and tons</a></li>
+            <li><a href="/guides/">All yard material guides</a></li>
+          </ul>
+          <h3>Other calculators</h3>
+          <ul>
+            <li><a href="/">Yard materials calculator</a></li>
+            <li><a href="/mulch-calculator/">Mulch calculator</a></li>
+            <li><a href="/topsoil-calculator/">Topsoil calculator</a></li>
+            <li><a href="/sod-calculator/">Sod calculator</a></li>
+            <li><a href="/raised-bed-soil-calculator/">Raised bed soil calculator</a></li>
+          </ul>
+        </nav>
+
         <h2 id="faq-title">Gravel Calculator FAQs</h2>
         <div class="faq">
           <details><summary>How do I convert gravel cubic yards to tons?</summary><p>Multiply cubic yards by the material tons per cubic yard. This calculator uses about 1.4 for pea gravel, 1.35 for #57, 1.45 for river rock, and 1.5 for decomposed granite.</p></details>
@@ -399,19 +418,21 @@
         <p class="disclaimer" id="disclaimer-footer"></p>
         <nav class="footer-links" aria-label="Site">
           <a href="/">Calculator</a>
-          <a href="/mulch-calculator">Mulch Calculator</a>
-          <a href="/gravel-calculator">Gravel Calculator</a>
-          <a href="/topsoil-calculator">Topsoil Calculator</a>
-          <a href="/sod-calculator">Sod Calculator</a>
-          <a href="/raised-bed-soil-calculator">Raised Bed Soil Calculator</a>
+          <a href="/mulch-calculator/">Mulch Calculator</a>
+          <a href="/gravel-calculator/">Gravel Calculator</a>
+          <a href="/topsoil-calculator/">Topsoil Calculator</a>
+          <a href="/sod-calculator/">Sod Calculator</a>
+          <a href="/raised-bed-soil-calculator/">Raised Bed Soil Calculator</a>
+          <a href="/guides/">Guides</a>
           <button type="button" class="footer-tour-link" data-tour-start>Take the tour</button>
-          <a href="/about">About &amp; Contact</a>
-          <a href="/privacy">Privacy Policy</a>
+          <a href="/about/">About &amp; Contact</a>
+          <a href="/privacy/">Privacy Policy</a>
           <a href="/privacy/#your-privacy-choices" data-privacy-choices>Your Privacy Choices</a>
-          <a href="/pro">For Pros</a>
-          <a href="/terms">Terms</a>
+          <a href="/pro/">For Pros</a>
+          <a href="/terms/">Terms</a>
           <span id="footer-brand">YardWork Buddy</span>
         </nav>
+        <p class="footer-badge"><a class="directory-badge" href="https://another.directory/tools/yardwork-buddy" title="Listed on Another Directory" rel="noopener"><img src="https://another.directory/badges/listed-light.svg" alt="Listed on Another Directory" referrerpolicy="no-referrer" width="214" height="48" loading="lazy" decoding="async" /></a></p>
       </div>
     </footer>
 

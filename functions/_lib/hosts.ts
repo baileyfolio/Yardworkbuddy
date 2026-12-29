@@ -5,6 +5,7 @@
  */
 
 export const CANONICAL_HOST = "yardworkbuddy.com";
+export const WWW_HOST = "www.yardworkbuddy.com";
 export const ALLOWED_API_HOSTS: readonly string[] = ["yardworkbuddy.com", "www.yardworkbuddy.com"];
 export const PAGES_DEV_PRODUCTION_HOST = "yardworkbuddy.pages.dev";
 const DEV_HOSTS: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
