@@ -66,14 +66,14 @@ describe("sitemap", () => {
     expect([...locs].sort()).toEqual(expected);
     expect(locs).toContain(SITE + "/guides/");
     for (const s of GUIDE_SLUGS) expect(locs).toContain(`${SITE}/guides/${s}/`);
-    expect(locs).toHaveLength(16);
+    expect(locs).toHaveLength(23);
   });
 
-  it("uses trailing slashes, lastmod 2026-12-29, and excludes the 404 page", () => {
+  it("uses trailing slashes, a lastmod date, and excludes the 404 page", () => {
     for (const loc of locs) expect(loc, loc).toMatch(/^https:\/\/yardworkbuddy\.com\/(?:[a-z0-9-]+\/)*$/);
     const blocks = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
     expect(blocks).toHaveLength(locs.length);
-    for (const b of blocks) expect(b).toContain("<lastmod>2026-12-29</lastmod>");
+    for (const b of blocks) expect(b).toMatch(/<lastmod>2026-12-(29|31)<\/lastmod>/);
     expect(xml).not.toContain("404");
   });
 });
@@ -180,8 +180,8 @@ describe("on-page SEO", () => {
 
   it("uses the requested home title and description, including og and twitter", () => {
     const html = read("index.html");
-    const t = "Mulch, Gravel, Topsoil & Sod Calculator + Satellite Map";
-    const d = "Trace your yard on a satellite map or enter dimensions to get square footage, then calculate mulch, gravel, topsoil, sod and raised bed soil. Free, no signup.";
+    const t = "Yard Work Calculator & Landscaping Calculator + Satellite Map";
+    const d = "Free yard work calculator and landscaping calculator: trace your yard on a satellite map or enter dimensions, then estimate mulch, gravel, topsoil, sod and bed soil.";
     expect(title(html)).toBe(t);
     expect(meta(html, "og:title")).toBe(t);
     expect(meta(html, "twitter:title")).toBe(t);
@@ -299,18 +299,21 @@ describe("guides", () => {
     }
   });
 
-  it("has valid BreadcrumbList JSON-LD only, with no FAQPage or HowTo schema", () => {
+  it("has valid BreadcrumbList JSON-LD, plus Article and FAQPage on guide articles, and no HowTo schema", () => {
     for (const f of ["guides/index.html", ...GUIDE_FILES]) {
       const html = read(f);
       const blocks = jsonLd(html) as { "@type": string; itemListElement: { item: string; position: number }[] }[];
-      expect(blocks, f).toHaveLength(1);
+      expect(blocks, f).toHaveLength(f === "guides/index.html" ? 1 : 2);
       expect(blocks[0]?.["@type"], f).toBe("BreadcrumbList");
       for (const it of blocks[0]?.itemListElement ?? []) expect(it.item, f).toMatch(/\/$/);
       expect(blocks[0]?.itemListElement.at(-1)?.item, f).toBe(SITE + routeOf(f));
-      expect(html, f).not.toMatch(/FAQPage|HowTo/);
+      expect(html, f).not.toMatch(/HowTo/);
+      if (f === "guides/index.html") expect(html, f).not.toMatch(/FAQPage/);
     }
-    for (const f of ALL_HTML) expect(read(f), f).not.toMatch(/FAQPage|"HowTo"/);
+    for (const f of ALL_HTML) expect(read(f), f).not.toMatch(/"HowTo"/);
+    for (const f of ALL_HTML.filter((x) => !GUIDE_FILES.includes(x))) expect(read(f), f).not.toMatch(/FAQPage/);
   });
+
 
   it("links every guide to its calculator and to the other guides", () => {
     for (const f of GUIDE_FILES) {
@@ -367,7 +370,7 @@ describe("guides", () => {
     const h = read("public/_headers");
     const about = h.slice(h.indexOf("\n/about/\n"));
     const aboutCsp = about.match(/Content-Security-Policy:[^\n]*/)?.[0];
-    for (const p of ["/guides/*", "/guides/*/"] ) {
+    for (const p of ["/guides", "/guides/", ...GUIDE_SLUGS.flatMap((s) => [`/guides/${s}`, `/guides/${s}/`])]) {
       const block = h.slice(h.indexOf("\n" + p + "\n"));
       expect(block.indexOf("! Content-Security-Policy"), p).toBeGreaterThan(-1);
       expect(block.match(/Content-Security-Policy:[^\n]*/)?.[0], p).toBe(aboutCsp);
@@ -445,7 +448,7 @@ describe("guide math matches the calculator code", () => {
 
 describe("Another Directory badge", () => {
   const badge =
-    '<a class="directory-badge" href="https://another.directory/tools/yardwork-buddy" title="Listed on Another Directory" rel="noopener"><img src="https://another.directory/badges/listed-light.svg" alt="Listed on Another Directory" referrerpolicy="no-referrer" width="214" height="48"';
+    '<a class="directory-badge" href="https://another.directory/tools/yardwork-buddy" title="Listed on Another Directory" rel="noopener"><img src="/badges/listed-light.svg" alt="Listed on Another Directory" referrerpolicy="no-referrer" width="214" height="48"';
 
   it("is in the footer markup of every source page", () => {
     for (const f of ALL_HTML) {
@@ -476,14 +479,43 @@ describe("Another Directory badge", () => {
     }
   });
 
-  it("allows https://another.directory in img-src of every CSP rule in _headers and nowhere else", () => {
+  it("does not allow another.directory in any CSP rule, because the badge image is self-hosted", () => {
     const lines = read("public/_headers").split("\n").filter((l) => l.trim().startsWith("Content-Security-Policy:"));
-    expect(lines.length).toBe(17);
+    expect(lines.length).toBe(41);
     for (const l of lines) {
-      const img = l.match(/img-src[^;]*/)?.[0] ?? "";
-      expect(img).toContain("https://another.directory");
-      const rest = l.replace(img, "");
-      expect(rest).not.toContain("another.directory");
+      expect(l).not.toContain("another.directory");
+      expect(l).toContain("img-src 'self'");
+    }
+  });
+
+  it("self-hosts a plain badge SVG with no scripts or external references", () => {
+    const svg = read("public/badges/listed-light.svg");
+    expect(svg).toContain("<svg");
+    expect(svg.toLowerCase()).not.toContain("<script");
+    expect(svg.toLowerCase()).not.toMatch(/\son[a-z]+\s*=/);
+    expect(svg.toLowerCase()).not.toContain("javascript:");
+    expect(svg.toLowerCase()).not.toContain("<foreignobject");
+    expect(svg).not.toMatch(/\s(?:xlink:)?href\s*=/i);
+    const urls = svg.match(/https?:\/\/[^"'\s>]+/g) ?? [];
+    expect(urls).toEqual(["http://www.w3.org/2000/svg"]);
+  });
+
+  it("does not reference another.directory/badges on any built page", () => {
+    const dist = join(root, "dist");
+    expect(existsSync(dist)).toBe(true);
+    const built: string[] = [];
+    const walk = (d: string) => {
+      for (const n of readdirSync(d)) {
+        const full = join(d, n);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (n.endsWith(".html")) built.push(full);
+      }
+    };
+    walk(dist);
+    expect(built.length).toBeGreaterThanOrEqual(24);
+    for (const f of built) {
+      expect(readFileSync(f, "utf8"), f).not.toContain("another.directory/badges");
+      expect(readFileSync(f, "utf8"), f).toContain('src="/badges/listed-light.svg"');
     }
   });
 });

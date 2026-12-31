@@ -6,8 +6,10 @@ import { isAllowedApiHost, requestHostname, type HostEnv } from "../_lib/hosts";
  *
  * Production *.pages.dev hosts (yardworkbuddy.pages.dev and <hash>.yardworkbuddy.pages.dev)
  * reach the same deployment but bypass the zone's WAF and rate limits, so API requests are
- * accepted only when the request hostname is exactly yardworkbuddy.com or
- * www.yardworkbuddy.com. localhost / 127.0.0.1 / [::1] are accepted only when the
+ * accepted only when the request hostname is exactly yardworkbuddy.com.
+ * www.yardworkbuddy.com is redirected to the apex by functions/_middleware.ts and is
+ * not allowed here, so www API requests get 403 if that redirect did not run.
+ * localhost / 127.0.0.1 / [::1] are accepted only when the
  * ALLOW_DEV_HOSTS environment variable is exactly "1" (local development only).
  *
  * Check order: this middleware runs before any /api handler, so the host check happens

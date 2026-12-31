@@ -108,7 +108,7 @@ Billing is enabled only when `STRIPE_SECRET_KEY`, `PRO_SESSION_SECRET`, `STRIPE_
 
 ### Host allowlist for /api and pages.dev
 
-`functions/api/_middleware.ts` accepts `/api/*` requests (geocode, suggest, and all Pro billing endpoints) only when the request hostname is exactly `yardworkbuddy.com` or `www.yardworkbuddy.com`. Any other host, including `yardworkbuddy.pages.dev` and preview aliases such as `<hash>.yardworkbuddy.pages.dev`, gets a generic `403 {"error":"forbidden"}`. Those hosts serve the same deployment but sit outside the zone's WAF and rate limits.
+`functions/api/_middleware.ts` accepts `/api/*` requests (geocode, suggest, and all Pro billing endpoints) only when the request hostname is exactly `yardworkbuddy.com`. `www.yardworkbuddy.com` is not on the API allowlist: the root middleware redirects www to the apex first, and if that redirect did not run, www `/api/*` requests get the same `403`. Any other host, including `yardworkbuddy.pages.dev` and preview aliases such as `<hash>.yardworkbuddy.pages.dev`, gets a generic `403 {"error":"forbidden"}`. Those hosts serve the same deployment but sit outside the zone's WAF and rate limits.
 
 Check order: the host check runs in middleware before any `/api` handler, so it runs before body parsing, before the `503 billing_not_configured` check, and before any Stripe call. A disallowed host can never reach live billing. Preview hosts therefore get `403` instead of `503` on billing endpoints.
 

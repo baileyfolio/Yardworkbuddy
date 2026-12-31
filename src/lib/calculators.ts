@@ -305,3 +305,38 @@ export function calcRaisedBed(
     });
   return { beds: bedResults, totalCuFt, totalCuYd: cuFtToCuYd(totalCuFt), ingredients };
 }
+
+// ---------- Mulch types (approximate weights) ----------
+
+export interface MulchType {
+  id: string;
+  label: string;
+  /** Approximate pounds per loose cubic yard, as delivered. */
+  lbsPerCuYd: number;
+}
+
+/**
+ * Approximate weights per cubic yard. Moisture changes mulch weight a lot, so these are
+ * planning figures only. Sources: Hello Gravel product pages (pine bark ~600 lb,
+ * shredded hardwood, cedar and dyed ~700 lb per cu yd) and rubber mulch maker data
+ * (about 22 lb per cu ft, ~600 lb per cu yd).
+ */
+export const MULCH_TYPES: readonly MulchType[] = [
+  { id: "hardwood", label: "Shredded hardwood", lbsPerCuYd: 700 },
+  { id: "cedar", label: "Cedar", lbsPerCuYd: 700 },
+  { id: "pinebark", label: "Pine bark", lbsPerCuYd: 600 },
+  { id: "dyed", label: "Dyed (black, red or brown)", lbsPerCuYd: 700 },
+  { id: "rubber", label: "Rubber", lbsPerCuYd: 600 },
+];
+
+export function mulchWeightLbs(cuYd: number, lbsPerCuYd: number): number {
+  return safe(cuYd) * safe(lbsPerCuYd);
+}
+
+/** Whole loads needed at a typical load size in cubic yards. */
+export function loadsNeeded(cuYd: number, loadCuYd: number): number {
+  const v = safe(cuYd);
+  const l = safe(loadCuYd);
+  if (v === 0 || l === 0) return 0;
+  return Math.ceil(v / l - 1e-9);
+}

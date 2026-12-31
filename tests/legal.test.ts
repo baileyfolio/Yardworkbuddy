@@ -69,7 +69,7 @@ describe("legal compliance updates (December 29, 2026)", () => {
 
   it("updates Last updated dates on Terms and Privacy", () => {
     expect(read("terms/index.html")).toContain("Last updated: December 29, 2026");
-    expect(read("privacy/index.html")).toContain("Last updated: December 29, 2026");
+    expect(read("privacy/index.html")).toContain("Last updated: December 30, 2026");
   });
 
   it("wraps the contact email so it renders without JavaScript under Cloudflare email obfuscation", () => {

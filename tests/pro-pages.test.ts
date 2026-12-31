@@ -146,7 +146,7 @@ describe("privacy, footer, sitemap", () => {
   it("lists all 16 canonical URLs in the sitemap", () => {
     const xml = read("public/sitemap.xml");
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toHaveLength(16);
+    expect(locs).toHaveLength(23);
     expect(locs).toContain("https://yardworkbuddy.com/pro/");
     expect(locs).toContain("https://yardworkbuddy.com/terms/");
   });
