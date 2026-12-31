@@ -7,6 +7,8 @@ import { siteConfig } from "../config/siteConfig";
 import { isValidLatLng, type LatLng, type ManualShape } from "./geo";
 import type { Zone } from "./zones";
 
+const MULCH_TYPE_IDS = ["hardwood", "cedar", "pinebark", "dyed", "rubber"];
+
 export const CALC_IDS = ["mulch", "gravel", "topsoil", "sod", "raised"] as const;
 export type CalcId = (typeof CALC_IDS)[number];
 
@@ -24,6 +26,8 @@ export interface Settings {
   raisedHeightIn: number;
   raisedRecipe: "thirds" | "sixtyforty" | "custom";
   raisedCustom: { name: string; pct: number }[];
+  /** Mulch type id (see MULCH_TYPES). Optional so older share links stay valid. */
+  mulchType?: string;
 }
 
 export interface ShareState {
@@ -50,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { name: "Topsoil", pct: 40 },
     { name: "Vermiculite", pct: 20 },
   ],
+  mulchType: "hardwood",
 };
 
 export const SHARE_VERSION = 1;
@@ -126,6 +131,14 @@ function compactManual(m: ManualShape): unknown[] {
       return ["t", m.baseFt, m.heightFt];
     case "custom":
       return ["a", m.sqft];
+    case "ring":
+      return ["o", m.outerDiameterFt, m.innerDiameterFt];
+    case "border":
+      return ["b", m.lengthFt, m.widthFt, m.borderFt];
+    case "trapezoid":
+      return ["z", m.sideAFt, m.sideBFt, m.heightFt];
+    case "lshape":
+      return ["l", m.lengthFt, m.widthFt, m.notchLengthFt, m.notchWidthFt];
   }
 }
 
@@ -159,6 +172,7 @@ export function encodeShareState(state: ShareState): string {
       s.raisedHeightIn,
       s.raisedRecipe,
       s.raisedCustom.map((p) => [sanitizeName(p.name, "Ingredient"), p.pct]),
+      s.mulchType ?? "hardwood",
     ],
   };
   const encoded = toBase64Url(JSON.stringify(payload));
@@ -212,6 +226,28 @@ function parseManual(v: unknown): ManualShape | null {
         : null;
     case "a":
       return v.length === 2 && ok(v[1]) ? { kind: "custom", sqft: v[1] as number } : null;
+    case "o":
+      return v.length === 3 && ok(v[1]) && ok(v[2])
+        ? { kind: "ring", outerDiameterFt: v[1] as number, innerDiameterFt: v[2] as number }
+        : null;
+    case "b":
+      return v.length === 4 && ok(v[1]) && ok(v[2]) && ok(v[3])
+        ? { kind: "border", lengthFt: v[1] as number, widthFt: v[2] as number, borderFt: v[3] as number }
+        : null;
+    case "z":
+      return v.length === 4 && ok(v[1]) && ok(v[2]) && ok(v[3])
+        ? { kind: "trapezoid", sideAFt: v[1] as number, sideBFt: v[2] as number, heightFt: v[3] as number }
+        : null;
+    case "l":
+      return v.length === 5 && ok(v[1]) && ok(v[2]) && ok(v[3]) && ok(v[4])
+        ? {
+            kind: "lshape",
+            lengthFt: v[1] as number,
+            widthFt: v[2] as number,
+            notchLengthFt: v[3] as number,
+            notchWidthFt: v[4] as number,
+          }
+        : null;
     default:
       return null;
   }
@@ -275,6 +311,7 @@ function parseSettings(v: unknown): Settings {
     raisedHeightIn: num(v[10], 1, 120, d.raisedHeightIn),
     raisedRecipe: v[11] === "sixtyforty" || v[11] === "custom" ? v[11] : "thirds",
     raisedCustom: custom.length ? custom : d.raisedCustom.map((p) => ({ ...p })),
+    mulchType: typeof v[13] === "string" && MULCH_TYPE_IDS.includes(v[13]) ? v[13] : "hardwood",
   };
 }
 

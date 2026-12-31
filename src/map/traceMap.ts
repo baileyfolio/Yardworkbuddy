@@ -12,12 +12,18 @@ import { cleanRing, netAreaSqFeet, ringAreaSqFeet, ringCentroid, type LatLng } f
 import { zoneColor, type Zone } from "../lib/zones";
 import { fmtInt } from "../lib/dom";
 
+function defaultFormatArea(sqft: number): string {
+  return `${fmtInt(sqft)} sq ft`;
+}
+
 export type DrawMode = "reticle" | "tap";
 export type ShapeKind = "area" | "cutout";
 
 export interface TraceMapCallbacks {
   onZonesChanged: () => void;
   onStatus: (message: string) => void;
+  /** Optional area formatter so labels can follow the imperial/metric setting. */
+  formatArea?: (sqft: number) => string;
   onDraftChanged: (draft: DraftInfo) => void;
 }
 
@@ -106,6 +112,15 @@ export class TraceMap {
         ? "Pin-drop mode: move the map so the crosshair is on a corner, then tap + Drop Corner."
         : "Tap mode: tap the imagery to place each corner.",
     );
+  }
+
+  private fmtArea(sqft: number): string {
+    return (this.cb.formatArea ?? defaultFormatArea)(sqft);
+  }
+
+  /** Re-render labels, e.g. after the unit system changes. */
+  refreshLabels(): void {
+    this.setZones(this.zones);
   }
 
   setZones(zones: Zone[]): void {
@@ -204,7 +219,7 @@ export class TraceMap {
       this.renderZones();
       this.afterDraftChange();
       this.cb.onZonesChanged();
-      this.cb.onStatus(`${zone.name} added: ${fmtInt(netAreaSqFeet(zone))} sq ft.`);
+      this.cb.onStatus(`${zone.name} added: ${this.fmtArea(netAreaSqFeet(zone))}.`);
       return zone.id;
     }
     const target = this.zones.find((z) => z.id === d.targetZoneId);
@@ -213,7 +228,7 @@ export class TraceMap {
       this.renderZones();
       this.afterDraftChange();
       this.cb.onZonesChanged();
-      this.cb.onStatus(`Cutout subtracted from "${target.name}". Net ${fmtInt(netAreaSqFeet(target))} sq ft.`);
+      this.cb.onStatus(`Cutout subtracted from "${target.name}". Net ${this.fmtArea(netAreaSqFeet(target))}.`);
       return target.id;
     }
     this.afterDraftChange();
@@ -345,7 +360,7 @@ export class TraceMap {
           this.draftLayer,
         );
         const node = marker.getElement();
-        if (node) node.textContent = `${fmtInt(area)} sq ft`;
+        if (node) node.textContent = `${this.fmtArea(area)}`;
       }
     }
   }
@@ -382,7 +397,7 @@ export class TraceMap {
           keyboard: false,
         }).addTo(this.zoneLayer);
         const node = m.getElement();
-        if (node) node.textContent = `${z.name} · ${fmtInt(netAreaSqFeet(z))} sq ft`;
+        if (node) node.textContent = `${z.name} · ${this.fmtArea(netAreaSqFeet(z))}`;
       }
       if (!this.draft) this.addHandles(z, color);
     }
@@ -440,7 +455,7 @@ export class TraceMap {
             keyboard: false,
           }).addTo(this.zoneLayer);
           const node = m.getElement();
-          if (node) node.textContent = `${z.name} · ${fmtInt(netAreaSqFeet(z))} sq ft`;
+          if (node) node.textContent = `${z.name} · ${this.fmtArea(netAreaSqFeet(z))}`;
         }
       }
     }

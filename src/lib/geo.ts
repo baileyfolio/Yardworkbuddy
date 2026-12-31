@@ -113,7 +113,14 @@ export type ManualShape =
   | { kind: "rectangle"; lengthFt: number; widthFt: number }
   | { kind: "circle"; diameterFt: number }
   | { kind: "triangle"; baseFt: number; heightFt: number }
-  | { kind: "custom"; sqft: number };
+  | { kind: "custom"; sqft: number }
+  /** Circular ring: area between an outer and an inner circle (e.g. a tree ring border). */
+  | { kind: "ring"; outerDiameterFt: number; innerDiameterFt: number }
+  /** Rectangular border strip of uniform width inside a length x width outline. */
+  | { kind: "border"; lengthFt: number; widthFt: number; borderFt: number }
+  | { kind: "trapezoid"; sideAFt: number; sideBFt: number; heightFt: number }
+  /** L-shape: outer length x width minus a rectangular notch. */
+  | { kind: "lshape"; lengthFt: number; widthFt: number; notchLengthFt: number; notchWidthFt: number };
 
 function nonNeg(n: number): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -131,5 +138,26 @@ export function manualAreaSqFeet(shape: ManualShape): number {
       return (nonNeg(shape.baseFt) * nonNeg(shape.heightFt)) / 2;
     case "custom":
       return nonNeg(shape.sqft);
+    case "ring": {
+      const outer = nonNeg(shape.outerDiameterFt) / 2;
+      const inner = Math.min(nonNeg(shape.innerDiameterFt) / 2, outer);
+      return Math.PI * (outer * outer - inner * inner);
+    }
+    case "border": {
+      const l = nonNeg(shape.lengthFt);
+      const w = nonNeg(shape.widthFt);
+      const b = nonNeg(shape.borderFt);
+      if (l === 0 || w === 0 || b === 0) return 0;
+      const innerL = Math.max(0, l - 2 * b);
+      const innerW = Math.max(0, w - 2 * b);
+      return l * w - innerL * innerW;
+    }
+    case "trapezoid":
+      return ((nonNeg(shape.sideAFt) + nonNeg(shape.sideBFt)) / 2) * nonNeg(shape.heightFt);
+    case "lshape": {
+      const outer = nonNeg(shape.lengthFt) * nonNeg(shape.widthFt);
+      const notch = Math.min(nonNeg(shape.notchLengthFt), nonNeg(shape.lengthFt)) * Math.min(nonNeg(shape.notchWidthFt), nonNeg(shape.widthFt));
+      return Math.max(0, outer - notch);
+    }
   }
 }

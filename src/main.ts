@@ -8,7 +8,12 @@ import type { AttributionPart } from "./config/tileProviders";
 import { $, $$, clear, el, fmt1, fmt2, fmtInt, fmtMoney, readNumber } from "./lib/dom";
 import { manualAreaSqFeet, type ManualShape } from "./lib/geo";
 import {
+  DUMP_TRUCK_LOAD_CU_YD,
   GRAVEL_MATERIALS,
+  MULCH_TYPES,
+  PICKUP_LOAD_CU_YD,
+  loadsNeeded,
+  mulchWeightLbs,
   MIX_RECIPES,
   RAISED_BED_BAG_CU_FT,
   SOD_ROLL_SQ_FT,
@@ -43,6 +48,52 @@ import { geocodeAddress, suggestAddresses, type AddressSuggestion } from "./lib/
 import { resolveInitialCalculator } from "./lib/defaultCalculator";
 import { publishSnapshot, type CalcSnapshot } from "./lib/calcSnapshot";
 import { TraceMap, type DraftInfo } from "./map/traceMap";
+import {
+  areaUnit,
+  depthUnit,
+  displayToFt,
+  displayToIn,
+  displayToSqft,
+  fmtArea,
+  fmtCuFt,
+  fmtCuYd,
+  fmtDepth,
+  fmtLen as fmtLenIn,
+  fmtLbs,
+  fmtTons,
+  ftToDisplay,
+  inToDisplay,
+  lenUnit as lenUnitFor,
+  loadUnits,
+  plain,
+  priceFromDisplay,
+  priceToDisplay,
+  primaryVolume,
+  primaryWeight,
+  primaryWeightUnit,
+  saveUnits,
+  sqftToDisplay,
+  type PriceKind,
+  type UnitSystem,
+} from "./lib/units";
+import {
+  TYPICAL_PRICES,
+  breakEvenMessage,
+  loadSavedPrices,
+  savePrices,
+  type SavedPrices,
+} from "./lib/prices";
+
+// ---------- Units (imperial / metric), stored in localStorage ----------
+let units: UnitSystem = loadUnits();
+const metric = (): boolean => units === "metric";
+const lenUnit = (): string => lenUnitFor(units);
+const fmtLen = (ft: number): string => fmtLenIn(ft, units);
+const area = (sqft: number): string => fmtArea(sqft, units);
+/** Read a length input shown in the current units and return feet. */
+function readLen(sel: string): number {
+  return displayToFt(readNumber($(sel)), units);
+}
 
 const CALC_TITLES: Record<CalcId, string> = {
   mulch: "Mulch Settings",
@@ -84,6 +135,23 @@ let shareNotice = "";
   }
 }
 
+// Material landing pages (e.g. /pea-gravel-calculator/) preset the material unless a share link set it.
+{
+  const preset = (document.body.dataset.presetMaterial ?? "").trim().toLowerCase();
+  const shared = window.location.hash.startsWith("#s=");
+  if (preset && !shared) {
+    if (["pea", "57", "river", "dg"].includes(preset)) state.settings.gravelMaterial = preset;
+    if (preset === "fill" || preset === "topsoil") {
+      state.settings.topsoilMaterial = preset;
+      state.settings.topsoilAllowancePct = preset === "fill" ? 20 : 15;
+    }
+    if (preset === "compost") {
+      state.settings.topsoilMaterial = "topsoil";
+      state.settings.topsoilDepthIn = 2;
+    }
+  }
+}
+
 // ---------- Elements ----------
 const mapMessage = $<HTMLParagraphElement>("#map-message");
 const toast = $<HTMLDivElement>("#toast");
@@ -104,6 +172,7 @@ function showToast(msg: string): void {
 
 // ---------- Map ----------
 const trace = new TraceMap($("#map"), {
+  formatArea: (sqft) => fmtArea(sqft, units),
   onZonesChanged: () => {
     state.selectedZoneId = null;
     renderAll();
@@ -376,23 +445,55 @@ function currentManualShape(): ManualShape {
   const kind = (document.querySelector<HTMLInputElement>('input[name="shape"]:checked')?.value ?? "rectangle") as ManualShape["kind"];
   switch (kind) {
     case "circle":
-      return { kind, diameterFt: readNumber($("#circle-diameter")) };
+      return { kind, diameterFt: readLen("#circle-diameter") };
     case "triangle":
-      return { kind, baseFt: readNumber($("#tri-base")), heightFt: readNumber($("#tri-height")) };
+      return { kind, baseFt: readLen("#tri-base"), heightFt: readLen("#tri-height") };
     case "custom":
-      return { kind, sqft: readNumber($("#custom-sqft")) };
+      return { kind, sqft: displayToSqft(readNumber($("#custom-sqft")), units) };
+    case "ring":
+      return { kind, outerDiameterFt: readLen("#ring-outer"), innerDiameterFt: readLen("#ring-inner") };
+    case "border":
+      return { kind, lengthFt: readLen("#border-length"), widthFt: readLen("#border-width"), borderFt: readLen("#border-width-in") };
+    case "trapezoid":
+      return { kind, sideAFt: readLen("#trap-a"), sideBFt: readLen("#trap-b"), heightFt: readLen("#trap-height") };
+    case "lshape":
+      return {
+        kind,
+        lengthFt: readLen("#l-length"),
+        widthFt: readLen("#l-width"),
+        notchLengthFt: readLen("#l-notch-length"),
+        notchWidthFt: readLen("#l-notch-width"),
+      };
     default:
-      return { kind: "rectangle", lengthFt: readNumber($("#rect-length")), widthFt: readNumber($("#rect-width")) };
+      return { kind: "rectangle", lengthFt: readLen("#rect-length"), widthFt: readLen("#rect-width") };
   }
 }
+
+const SHAPE_HINTS: Record<ManualShape["kind"], string> = {
+  rectangle: "",
+  circle: "",
+  triangle: "",
+  custom: "",
+  ring: "Ring: the area between two circles, such as a mulch ring around a tree. Use the outer and inner diameters.",
+  border: "Border strip: a band of even width just inside a rectangular outline, such as a bed border. If the border is half the width or more, the whole rectangle is counted.",
+  trapezoid: "Trapezoid: two parallel sides (A and B) and the perpendicular height between them.",
+  lshape: "L-shape: the overall length and width of the bounding rectangle, minus the rectangular notch that is missing from one corner.",
+};
 
 function updateManualPreview(): void {
   const shape = currentManualShape();
   $$<HTMLElement>("[data-shape-fields]").forEach((row) => {
     row.hidden = row.dataset.shapeFields !== shape.kind;
   });
-  $("#manual-preview").textContent = `${fmtInt(manualAreaSqFeet(shape))} sq ft`;
+  $("#manual-preview").textContent = area(manualAreaSqFeet(shape));
+  $$<HTMLElement>("[data-shape-diagram]").forEach((d) => {
+    d.hidden = d.dataset.shapeDiagram !== shape.kind;
+  });
+  const hint = document.querySelector<HTMLElement>("#shape-hint");
+  if (hint) hint.textContent = SHAPE_HINTS[shape.kind];
 }
+
+$<HTMLFormElement>("#manual-form").addEventListener("change", updateManualPreview);
 
 $<HTMLFormElement>("#manual-form").addEventListener("input", updateManualPreview);
 $<HTMLFormElement>("#manual-form").addEventListener("submit", (e) => {
@@ -419,7 +520,7 @@ $<HTMLFormElement>("#manual-form").addEventListener("submit", (e) => {
     manual: shape,
   });
   nameInput.value = "";
-  msg.textContent = `Added ${fmtInt(area)} sq ft.`;
+  msg.textContent = `Added ${fmtArea(area, units)}.`;
   trace.setZones(state.zones);
   renderAll();
 });
@@ -430,13 +531,21 @@ function manualLabel(z: Zone): string {
   if (!m) return z.cutouts.length ? `Traced · ${z.cutouts.length} cutout${z.cutouts.length === 1 ? "" : "s"}` : "Traced";
   switch (m.kind) {
     case "rectangle":
-      return `Rectangle ${fmt1(m.lengthFt)} × ${fmt1(m.widthFt)} ft`;
+      return `Rectangle ${fmtLen(m.lengthFt)} × ${fmtLen(m.widthFt)} ${lenUnit()}`;
     case "circle":
-      return `Circle ⌀ ${fmt1(m.diameterFt)} ft`;
+      return `Circle ⌀ ${fmtLen(m.diameterFt)} ${lenUnit()}`;
     case "triangle":
-      return `Triangle ${fmt1(m.baseFt)} × ${fmt1(m.heightFt)} ft`;
+      return `Triangle ${fmtLen(m.baseFt)} × ${fmtLen(m.heightFt)} ${lenUnit()}`;
     case "custom":
       return "Custom area";
+    case "ring":
+      return `Ring ⌀ ${fmtLen(m.outerDiameterFt)} / ${fmtLen(m.innerDiameterFt)} ${lenUnit()}`;
+    case "border":
+      return `Border ${fmtLen(m.lengthFt)} × ${fmtLen(m.widthFt)} ${lenUnit()}, ${fmtLen(m.borderFt)} ${lenUnit()} wide`;
+    case "trapezoid":
+      return `Trapezoid ${fmtLen(m.sideAFt)} + ${fmtLen(m.sideBFt)} × ${fmtLen(m.heightFt)} ${lenUnit()}`;
+    case "lshape":
+      return `L-shape ${fmtLen(m.lengthFt)} × ${fmtLen(m.widthFt)} ${lenUnit()}, notch ${fmtLen(m.notchLengthFt)} × ${fmtLen(m.notchWidthFt)}`;
   }
 }
 
@@ -480,7 +589,7 @@ function renderZones(): void {
     });
 
     const meta = el("span", { className: "zone-meta", text: manualLabel(z) });
-    const area = el("span", { className: "zone-area", text: `${fmtInt(zoneAreaSqFeet(z))} sq ft` });
+    const areaEl = el("span", { className: "zone-area", text: area(zoneAreaSqFeet(z)) });
 
     const actions = el("div", { className: "zone-actions" });
     if (!z.manual) {
@@ -508,16 +617,17 @@ function renderZones(): void {
     actions.append(del);
 
     const main = el("div", { className: "zone-main" }, [name, meta]);
-    li.append(include, dot, main, area, actions);
+    li.append(include, dot, main, areaEl, actions);
 
     if (state.calc === "raised") {
       const hWrap = el("label", { className: "zone-height" });
-      hWrap.append(el("span", { text: "Height (in)" }));
+      hWrap.append(el("span", { text: `Height (${depthUnit(units)})` }));
       const h = el("input", { attrs: { type: "number", min: "1", max: "120", step: "1", inputmode: "decimal" } }) as HTMLInputElement;
-      h.value = String(z.heightIn ?? state.settings.raisedHeightIn);
+      h.value = plain(inToDisplay(z.heightIn ?? state.settings.raisedHeightIn, units), metric() ? 1 : 2);
       h.addEventListener("input", () => {
         const v = Number.parseFloat(h.value);
-        if (Number.isFinite(v) && v > 0) z.heightIn = Math.min(v, 120);
+        const inches = displayToIn(v, units);
+        if (Number.isFinite(v) && v > 0) z.heightIn = Math.min(inches, 120);
         else delete z.heightIn;
         renderResults();
       });
@@ -529,7 +639,7 @@ function renderZones(): void {
 
   const included = includedZones(state.zones);
   const total = totalIncludedSqFeet(state.zones);
-  $("#summary-text").textContent = `${included.length} area${included.length === 1 ? "" : "s"} · ${fmtInt(total)} sq ft total`;
+  $("#summary-text").textContent = `${included.length} area${included.length === 1 ? "" : "s"} · ${area(total)} total`;
 }
 
 $("#clear-zones-btn").addEventListener("click", () => {
@@ -546,6 +656,7 @@ function setCalc(calc: CalcId, scroll = false): void {
   $$<HTMLElement>("[data-inputs]").forEach((p) => (p.hidden = p.dataset.inputs !== calc));
   $("#inputs-title").textContent = CALC_TITLES[calc];
   $<HTMLSelectElement>("#send-to-calc").value = calc;
+  syncPriceInputs();
   renderZones();
   renderResults();
   if (scroll) $("#inputs-title").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -567,25 +678,41 @@ function setRadio(name: string, value: string): void {
   if (r) r.checked = true;
 }
 
+/** Show an imperial depth (inches) in a depth input, in the current units. */
+function writeDepth(sel: string, inches: number): void {
+  $<HTMLInputElement>(sel).value = plain(inToDisplay(inches, units), metric() ? 1 : 2);
+}
+
+/** Read a depth input shown in the current units and return inches. */
+function readDepth(sel: string, fallbackIn: number): number {
+  const raw = $<HTMLInputElement>(sel).value.trim();
+  if (raw === "") return fallbackIn;
+  const v = Number.parseFloat(raw);
+  if (!Number.isFinite(v)) return fallbackIn;
+  return displayToIn(v, units);
+}
+
 function syncSettingsToInputs(): void {
   const s = state.settings;
   if ([2, 3, 4].includes(s.mulchDepthIn)) setRadio("mulch-depth", String(s.mulchDepthIn));
   else {
     setRadio("mulch-depth", "custom");
-    $<HTMLInputElement>("#mulch-custom-depth").value = String(s.mulchDepthIn);
+    writeDepth("#mulch-custom-depth", s.mulchDepthIn);
   }
   $("#mulch-custom-wrap").hidden = radioValue("mulch-depth") !== "custom";
   setRadio("mulch-bag", String(s.mulchBagCuFt));
-  $<HTMLInputElement>("#gravel-depth").value = String(s.gravelDepthIn);
+  writeDepth("#gravel-depth", s.gravelDepthIn);
   $<HTMLSelectElement>("#gravel-material").value = s.gravelMaterial;
   $<HTMLInputElement>("#gravel-custom-density").value = String(s.gravelCustomDensity);
   $("#gravel-custom-wrap").hidden = s.gravelMaterial !== "custom";
   setRadio("topsoil-material", s.topsoilMaterial);
-  $<HTMLInputElement>("#topsoil-depth").value = String(s.topsoilDepthIn);
+  writeDepth("#topsoil-depth", s.topsoilDepthIn);
   $<HTMLInputElement>("#topsoil-allowance").value = String(s.topsoilAllowancePct);
   $<HTMLInputElement>("#sod-waste").value = String(Math.min(15, Math.max(5, s.sodWastePct)));
   setRadio("sod-pallet", String(s.sodPalletSqFt));
-  $<HTMLInputElement>("#raised-height").value = String(s.raisedHeightIn);
+  writeDepth("#raised-height", s.raisedHeightIn);
+  const mt = document.querySelector<HTMLSelectElement>("#mulch-type");
+  if (mt) mt.value = s.mulchType ?? "hardwood";
   setRadio("raised-recipe", s.raisedRecipe);
   const ids = ["#mix-compost", "#mix-topsoil", "#mix-vermiculite"];
   s.raisedCustom.slice(0, 3).forEach((p, i) => {
@@ -597,20 +724,22 @@ function syncSettingsToInputs(): void {
 function readSettingsFromInputs(): void {
   const s = state.settings;
   const md = radioValue("mulch-depth");
-  s.mulchDepthIn = md === "custom" ? Math.max(0, readNumber($("#mulch-custom-depth"), 3)) : Number(md) || 3;
+  s.mulchDepthIn = md === "custom" ? Math.max(0, readDepth("#mulch-custom-depth", 3)) : Number(md) || 3;
   $("#mulch-custom-wrap").hidden = md !== "custom";
   s.mulchBagCuFt = radioValue("mulch-bag") === "3" ? 3 : 2;
-  s.gravelDepthIn = Math.max(0, readNumber($("#gravel-depth"), 3));
+  s.gravelDepthIn = Math.max(0, readDepth("#gravel-depth", 3));
   s.gravelMaterial = $<HTMLSelectElement>("#gravel-material").value;
   s.gravelCustomDensity = Math.max(0, readNumber($("#gravel-custom-density"), 1.4));
   $("#gravel-custom-wrap").hidden = s.gravelMaterial !== "custom";
   s.topsoilMaterial = radioValue("topsoil-material") === "fill" ? "fill" : "topsoil";
-  s.topsoilDepthIn = Math.max(0, readNumber($("#topsoil-depth"), 4));
+  s.topsoilDepthIn = Math.max(0, readDepth("#topsoil-depth", 4));
   s.topsoilAllowancePct = Math.max(0, readNumber($("#topsoil-allowance"), 0));
   s.sodWastePct = readNumber($("#sod-waste"), 10);
   $("#sod-waste-out").textContent = `${s.sodWastePct}%`;
   s.sodPalletSqFt = radioValue("sod-pallet") === "500" ? 500 : 450;
-  s.raisedHeightIn = Math.max(0, readNumber($("#raised-height"), 12));
+  s.raisedHeightIn = Math.max(0, readDepth("#raised-height", 12));
+  const mt = document.querySelector<HTMLSelectElement>("#mulch-type");
+  if (mt) s.mulchType = MULCH_TYPES.some((t) => t.id === mt.value) ? mt.value : "hardwood";
   const recipe = radioValue("raised-recipe");
   s.raisedRecipe = recipe === "sixtyforty" || recipe === "custom" ? recipe : "thirds";
   $("#raised-custom").hidden = s.raisedRecipe !== "custom";
@@ -624,19 +753,27 @@ function readSettingsFromInputs(): void {
     Math.abs(totalPct - 100) < 0.01 ? "Mix totals 100%." : `Mix totals ${fmt1(totalPct)}%. Amounts are scaled proportionally to 100%.`;
 }
 
-$(".inputs-card").addEventListener("input", () => {
+$(".inputs-card").addEventListener("input", (e) => {
   readSettingsFromInputs();
+  const t = e.target as HTMLElement;
+  if (t.id === "gravel-material" || (t as HTMLInputElement).name === "mulch-bag" || (t as HTMLInputElement).name === "topsoil-material") syncPriceInputs();
   renderResults();
 });
 $$<HTMLButtonElement>("#gravel-depth-chips .chip-btn").forEach((b) =>
   b.addEventListener("click", () => {
-    $<HTMLInputElement>("#gravel-depth").value = b.dataset.depth ?? "3";
+    writeDepth("#gravel-depth", Number(b.dataset.depth ?? "3"));
     readSettingsFromInputs();
     renderResults();
   }),
 );
-$("#cost-bulk").addEventListener("input", () => renderResults());
-$("#cost-bag").addEventListener("input", () => renderResults());
+$("#cost-bulk").addEventListener("input", () => {
+  recordPrice("bulk");
+  renderResults();
+});
+$("#cost-bag").addEventListener("input", () => {
+  recordPrice("bag");
+  renderResults();
+});
 
 // Topsoil material default allowance switch
 $$<HTMLInputElement>('input[name="topsoil-material"]').forEach((r) =>
@@ -661,9 +798,108 @@ interface ResultView {
   baggedWord: string;
 }
 
+const cy = (v: number, d = 1): string => fmtCuYd(v, units, d);
+const cf = (v: number, d = 1): string => fmtCuFt(v, units, d);
+const bagSize = (cuft: number): string => (metric() ? cf(cuft, 2) : `${cuft} cu ft`);
+const loads = (n: number, word: string): string => `${n} ${word} load${n === 1 ? "" : "s"}`;
+
+// ---------- Typical prices (pre-filled, editable, saved in localStorage) ----------
+let savedPrices: SavedPrices = loadSavedPrices();
+/** Slots whose field the visitor cleared on purpose during this visit. */
+const clearedPrices = new Set<string>();
+
+interface PriceSlot {
+  key: string;
+  typical: number;
+  kind: PriceKind;
+}
+
+function bulkSlot(): PriceSlot {
+  const s = state.settings;
+  switch (state.calc) {
+    case "mulch":
+      return { key: "mulch-bulk", typical: TYPICAL_PRICES.mulchBulkPerCuYd.value, kind: "perCuYd" };
+    case "gravel": {
+      const t = TYPICAL_PRICES.gravelPerTon[s.gravelMaterial] ?? TYPICAL_PRICES.gravelPerTon.pea!;
+      return { key: `gravel-${s.gravelMaterial}`, typical: t.value, kind: "perTon" };
+    }
+    case "topsoil":
+      return s.topsoilMaterial === "fill"
+        ? { key: "fill-bulk", typical: TYPICAL_PRICES.fillBulkPerCuYd.value, kind: "perCuYd" }
+        : { key: "topsoil-bulk", typical: TYPICAL_PRICES.topsoilBulkPerCuYd.value, kind: "perCuYd" };
+    case "sod":
+      return { key: "sod", typical: TYPICAL_PRICES.sodPerSqFt.value, kind: "perSqFt" };
+    case "raised":
+      return { key: "raised", typical: TYPICAL_PRICES.raisedBedPerCuYd.value, kind: "perCuYd" };
+  }
+}
+
+function bagSlot(): PriceSlot | null {
+  const s = state.settings;
+  if (state.calc === "mulch") {
+    return s.mulchBagCuFt === 3
+      ? { key: "mulch-bag-3", typical: 0, kind: "perBag" }
+      : { key: "mulch-bag-2", typical: TYPICAL_PRICES.mulchBag2.value, kind: "perBag" };
+  }
+  if (state.calc === "topsoil") return { key: "topsoil-bag", typical: TYPICAL_PRICES.topsoilBag.value, kind: "perBag" };
+  return null;
+}
+
+function slotValue(slot: PriceSlot): number | undefined {
+  if (clearedPrices.has(slot.key)) return undefined;
+  const saved = savedPrices[slot.key];
+  if (saved !== undefined) return saved;
+  return slot.typical > 0 ? slot.typical : undefined;
+}
+
+function showPrice(sel: string, slot: PriceSlot | null): void {
+  const input = $<HTMLInputElement>(sel);
+  if (!slot) {
+    input.value = "";
+    return;
+  }
+  const v = slotValue(slot);
+  input.value = v === undefined || v === 0 ? (v === 0 ? "0" : "") : plain(priceToDisplay(v, slot.kind, units), 2);
+}
+
+function syncPriceInputs(): void {
+  showPrice("#cost-bulk", bulkSlot());
+  showPrice("#cost-bag", bagSlot());
+}
+
+function recordPrice(which: "bulk" | "bag"): void {
+  const slot = which === "bulk" ? bulkSlot() : bagSlot();
+  if (!slot) return;
+  const input = $<HTMLInputElement>(which === "bulk" ? "#cost-bulk" : "#cost-bag");
+  const raw = input.value.trim();
+  if (raw === "") {
+    clearedPrices.add(slot.key);
+    delete savedPrices[slot.key];
+  } else {
+    const v = Number.parseFloat(raw);
+    if (!Number.isFinite(v) || v < 0) return;
+    clearedPrices.delete(slot.key);
+    savedPrices[slot.key] = Math.round(priceFromDisplay(v, slot.kind, units) * 10000) / 10000;
+  }
+  savePrices(savedPrices);
+}
+
+function priceNote(slot: PriceSlot | null, which: string): string {
+  if (!slot) return "";
+  if (clearedPrices.has(slot.key)) return "Price cleared. Type a price to estimate cost.";
+  const saved = savedPrices[slot.key];
+  if (slot.typical <= 0) return saved !== undefined ? "Your saved price." : "No typical price for 3 cu ft bags. Enter your bag price.";
+  if (saved !== undefined && Math.abs(saved - slot.typical) > 1e-9) return "Your saved price. Clear it to go back to the typical price.";
+  return `${which}: typical price, edit for yours.`;
+}
+
+/** Imperial unit price currently shown in a cost field. */
 function price(id: string): number | undefined {
+  const slot = id === "#cost-bulk" ? bulkSlot() : bagSlot();
+  if (!slot) return undefined;
   const v = Number.parseFloat($<HTMLInputElement>(id).value);
-  return Number.isFinite(v) && v > 0 ? v : undefined;
+  if (!Number.isFinite(v) || v <= 0) return undefined;
+  return priceFromDisplay(v, slot.kind, units);
 }
 
 function activeZones(): { zone: Zone; sqft: number }[] {
@@ -686,17 +922,26 @@ function computeView(): ResultView {
         bulkPricePerCuYd: bulkPrice,
         bagPrice,
       });
+      const mt = MULCH_TYPES.find((t) => t.id === (s.mulchType ?? "hardwood")) ?? MULCH_TYPES[0]!;
+      const lbs = mulchWeightLbs(r.cuYd, mt.lbsPerCuYd);
+      const pickup = loadsNeeded(r.cuYd, PICKUP_LOAD_CU_YD);
+      const dump = loadsNeeded(r.cuYd, DUMP_TRUCK_LOAD_CU_YD);
       return {
         eyebrow: "Mulch needed",
-        primary: fmt1(r.cuYd),
-        unit: "cu yds",
-        secondary: `${fmtInt(r.bags)} bags (${s.mulchBagCuFt} cu ft) · ${fmt1(r.cuFt)} cu ft at ${fmt1(s.mulchDepthIn)}" deep`,
-        lines: r.beds.map((b) => ({
-          label: b.name,
-          value: `${fmtInt(b.sqft)} sq ft → ${fmt2(b.cuYd)} cu yd · ${b.bags} bags`,
-          check: true,
-        })),
-        costBulkLabel: "Bulk price ($/cu yd)",
+        primary: primaryVolume(r.cuYd, units),
+        unit: metric() ? "m³" : "cu yds",
+        secondary: `${fmtInt(r.bags)} bags (${bagSize(s.mulchBagCuFt)}) · ${cf(r.cuFt)} at ${fmtDepth(s.mulchDepthIn, units)} deep`,
+        lines: [
+          ...r.beds.map((b) => ({
+            label: b.name,
+            value: `${area(b.sqft)} → ${cy(b.cuYd, 2)} · ${b.bags} bags`,
+            check: true,
+          })),
+          { label: `${mt.label} weight (approx.)`, value: metric() ? fmtLbs(lbs, units) : `${fmtLbs(lbs, units)} (${fmtTons(lbs / 2000, units, 2)})`, check: true },
+          { label: `Pickup loads (approx. ${cy(PICKUP_LOAD_CU_YD, 0)} each)`, value: String(pickup) },
+          { label: `Dump truck loads (approx. ${cy(DUMP_TRUCK_LOAD_CU_YD, 0)} each)`, value: String(dump) },
+        ],
+        costBulkLabel: metric() ? "Bulk price ($/m³)" : "Bulk price ($/cu yd)",
         costBagLabel: "Bag price ($/bag)",
         bulkCost: r.bulkCost,
         baggedCost: r.baggedCost,
@@ -709,16 +954,16 @@ function computeView(): ResultView {
       const r = calcGravel({ areaSqFt: totalSqFt, depthIn: s.gravelDepthIn, tonsPerCuYd: density, pricePerTon: bulkPrice });
       return {
         eyebrow: `${mat ? mat.label : "Gravel"} needed`,
-        primary: fmt1(r.tons),
-        unit: "tons",
-        secondary: `${fmt1(r.cuYd)} cu yds · ${r.pickupLoads} pickup load${r.pickupLoads === 1 ? "" : "s"} · ${r.dumpTruckLoads} dump truck load${r.dumpTruckLoads === 1 ? "" : "s"}`,
+        primary: primaryWeight(r.tons, units),
+        unit: primaryWeightUnit(r.tons, units),
+        secondary: `${cy(r.cuYd)} · ${loads(r.pickupLoads, "pickup")} · ${loads(r.dumpTruckLoads, "dump truck")}`,
         lines: [
-          { label: "Volume", value: `${fmt2(r.cuYd)} cu yd (${fmt1(r.cuFt)} cu ft)`, check: true },
-          { label: "Weight", value: `${fmt2(r.tons)} tons at ${density} tons/yd³`, check: true },
-          { label: "Pickup loads (~2 cu yd)", value: String(r.pickupLoads) },
-          { label: "Dump truck loads (~10 cu yd)", value: String(r.dumpTruckLoads) },
+          { label: "Volume", value: `${cy(r.cuYd, 2)} (${cf(r.cuFt)})`, check: true },
+          { label: "Weight", value: `${fmtTons(r.tons, units, 2)} at ${metric() ? `${fmt1(density * 1.186552843)} t/m³` : `${density} tons/yd³`}`, check: true },
+          { label: `Pickup loads (~${cy(2, 0)})`, value: String(r.pickupLoads) },
+          { label: `Dump truck loads (~${cy(10, 0)})`, value: String(r.dumpTruckLoads) },
         ],
-        costBulkLabel: "Price ($/ton)",
+        costBulkLabel: metric() ? "Price ($/tonne)" : "Price ($/ton)",
         costBagLabel: "—",
         bulkCost: r.cost,
         baggedWord: "Bagged",
@@ -733,16 +978,16 @@ function computeView(): ResultView {
         bagPrice,
       });
       return {
-        eyebrow: s.topsoilMaterial === "fill" ? "Fill dirt needed" : "Topsoil needed",
-        primary: fmt1(r.adjustedCuYd),
-        unit: "cu yds",
-        secondary: `${fmtInt(r.bags)} bags (40 lb / ${TOPSOIL_BAG_CU_FT} cu ft) · includes ${fmt1(r.allowancePct)}% settling allowance`,
+        eyebrow: document.body.dataset.presetMaterial === "compost" ? "Compost needed" : s.topsoilMaterial === "fill" ? "Fill dirt needed" : "Topsoil needed",
+        primary: primaryVolume(r.adjustedCuYd, units),
+        unit: metric() ? "m³" : "cu yds",
+        secondary: `${fmtInt(r.bags)} bags (${metric() ? "18 kg" : "40 lb"} / ${bagSize(TOPSOIL_BAG_CU_FT)}) · includes ${fmt1(r.allowancePct)}% settling allowance`,
         lines: [
-          { label: "Before allowance", value: `${fmt2(r.baseCuYd)} cu yd`, check: true },
-          { label: `With +${fmt1(r.allowancePct)}% allowance`, value: `${fmt2(r.adjustedCuYd)} cu yd`, check: true },
-          { label: "Bagged (0.75 cu ft)", value: `${fmtInt(r.bags)} bags`, check: true },
+          { label: "Before allowance", value: cy(r.baseCuYd, 2), check: true },
+          { label: `With +${fmt1(r.allowancePct)}% allowance`, value: cy(r.adjustedCuYd, 2), check: true },
+          { label: `Bagged (${bagSize(TOPSOIL_BAG_CU_FT)})`, value: `${fmtInt(r.bags)} bags`, check: true },
         ],
-        costBulkLabel: "Bulk price ($/cu yd)",
+        costBulkLabel: metric() ? "Bulk price ($/m³)" : "Bulk price ($/cu yd)",
         costBagLabel: "Bag price ($/bag)",
         bulkCost: r.bulkCost,
         baggedCost: r.baggedCost,
@@ -755,14 +1000,14 @@ function computeView(): ResultView {
         eyebrow: "Sod needed",
         primary: fmtInt(r.pallets),
         unit: r.pallets === 1 ? "pallet" : "pallets",
-        secondary: `${fmtInt(r.rolls)} rolls (${SOD_ROLL_SQ_FT} sq ft) · ${fmtInt(r.sqFtWithWaste)} sq ft with ${r.wastePct}% waste`,
+        secondary: `${fmtInt(r.rolls)} rolls (${area(SOD_ROLL_SQ_FT)}) · ${area(r.sqFtWithWaste)} with ${r.wastePct}% waste`,
         lines: [
-          { label: "Measured area", value: `${fmtInt(r.areaSqFt)} sq ft`, check: true },
-          { label: `With ${r.wastePct}% waste`, value: `${fmtInt(r.sqFtWithWaste)} sq ft`, check: true },
-          { label: `Pallets (${r.palletSqFt} sq ft)`, value: `${r.pallets} (${fmt2(r.palletsExact)} exact)`, check: true },
-          { label: "Rolls (10 sq ft)", value: String(r.rolls), check: true },
+          { label: "Measured area", value: area(r.areaSqFt), check: true },
+          { label: `With ${r.wastePct}% waste`, value: area(r.sqFtWithWaste), check: true },
+          { label: `Pallets (${area(r.palletSqFt)})`, value: `${r.pallets} (${fmt2(r.palletsExact)} exact)`, check: true },
+          { label: `Rolls (${area(10)})`, value: String(r.rolls), check: true },
         ],
-        costBulkLabel: "Price ($/sq ft)",
+        costBulkLabel: metric() ? "Price ($/m²)" : "Price ($/sq ft)",
         costBagLabel: "—",
         bulkCost: r.cost,
         baggedWord: "Bagged",
@@ -777,18 +1022,18 @@ function computeView(): ResultView {
       );
       return {
         eyebrow: "Raised bed soil needed",
-        primary: fmt1(r.totalCuYd),
-        unit: "cu yds",
-        secondary: `${fmt1(r.totalCuFt)} cu ft across ${r.beds.length} bed${r.beds.length === 1 ? "" : "s"}`,
+        primary: primaryVolume(r.totalCuYd, units),
+        unit: metric() ? "m³" : "cu yds",
+        secondary: `${cf(r.totalCuFt)} across ${r.beds.length} bed${r.beds.length === 1 ? "" : "s"}`,
         lines: [
-          ...r.beds.map((b) => ({ label: `${b.name} (${fmt1(b.heightIn)}" high)`, value: `${fmtInt(b.sqft)} sq ft → ${fmt2(b.cuYd)} cu yd` })),
+          ...r.beds.map((b) => ({ label: `${b.name} (${fmtDepth(b.heightIn, units)} high)`, value: `${area(b.sqft)} → ${cy(b.cuYd, 2)}` })),
           ...r.ingredients.map((i) => ({
             label: `${i.name} (${fmtInt(i.fraction * 100)}%)`,
-            value: `${fmt2(i.cuYd)} cu yd · ${i.bags} bags (${RAISED_BED_BAG_CU_FT} cu ft)`,
+            value: `${cy(i.cuYd, 2)} · ${i.bags} bags (${bagSize(RAISED_BED_BAG_CU_FT)})`,
             check: true,
           })),
         ],
-        costBulkLabel: "Bulk price ($/cu yd)",
+        costBulkLabel: metric() ? "Bulk price ($/m³)" : "Bulk price ($/cu yd)",
         costBagLabel: "—",
         baggedWord: "Bagged",
       };
@@ -835,6 +1080,42 @@ function quoteSnapshot(): CalcSnapshot {
   }
 }
 
+/** Bulk vs. bags line for mulch and topsoil/fill. Empty (hidden) until both prices are present. */
+function breakEvenText(): string {
+  const bs = bagSlot();
+  if (!bs) return "";
+  const bulk = price("#cost-bulk");
+  const bag = price("#cost-bag");
+  if (bulk === undefined || bag === undefined) return "";
+  const bagCuFt = state.calc === "mulch" ? state.settings.mulchBagCuFt : TOPSOIL_BAG_CU_FT;
+  const zones = activeZones();
+  const totalSqFt = zones.reduce((a, z) => a + z.sqft, 0);
+  let needCuFt = 0;
+  if (state.calc === "mulch") needCuFt = (totalSqFt * state.settings.mulchDepthIn) / 12;
+  else needCuFt = ((totalSqFt * state.settings.topsoilDepthIn) / 12) * (1 + Math.min(state.settings.topsoilAllowancePct, 100) / 100);
+  return breakEvenMessage({
+    bulkPerCuYd: bulk,
+    bagPrice: bag,
+    bagCuFt,
+    needCuFt,
+    fmtVol: (cuFt) => (cuFt >= 13.5 ? cy(cuFt / 27, 2) : cf(cuFt)),
+    fmtMoney,
+  });
+}
+
+/** Pine straw page: estimate bales from the included area (approximate coverage per bale at 3 in). */
+function renderPineStrawEstimate(totalSqFt: number): void {
+  const out = document.querySelector<HTMLElement>("#material-estimate");
+  if (!out) return;
+  if (totalSqFt <= 0) {
+    out.textContent = "Add your beds to estimate pine straw bales.";
+    return;
+  }
+  const longleaf = Math.ceil(totalSqFt / 45 - 1e-9);
+  const shortNeedle = Math.ceil(totalSqFt / 37 - 1e-9);
+  out.textContent = `Pine straw estimate for ${area(totalSqFt)} at about 3 in: about ${longleaf} bale${longleaf === 1 ? "" : "s"} of longleaf (about 45 sq ft per bale) or ${shortNeedle} bale${shortNeedle === 1 ? "" : "s"} of slash or loblolly (about 37 sq ft per bale). A refresh often takes about half as many. Approximate; bale sizes vary.`;
+}
+
 let lastView: ResultView | null = null;
 
 function renderResults(): void {
@@ -847,7 +1128,7 @@ function renderResults(): void {
   $("#result-secondary").textContent = v.secondary;
   const zones = activeZones();
   const totalSqFt = zones.reduce((a, z) => a + z.sqft, 0);
-  $("#result-area").textContent = `${fmtInt(totalSqFt)} sq ft from ${zones.length} area${zones.length === 1 ? "" : "s"}`;
+  $("#result-area").textContent = `${area(totalSqFt)} from ${zones.length} area${zones.length === 1 ? "" : "s"}`;
 
   const bd = $("#breakdown");
   clear(bd);
@@ -872,6 +1153,17 @@ function renderResults(): void {
     parts.push(v.bulkCost < v.baggedCost ? `Bulk saves ${fmtMoney(diff)}` : `Bagged saves ${fmtMoney(diff)}`);
   }
   compare.textContent = parts.join(" · ");
+  const noteBulk = document.querySelector<HTMLElement>("#price-note-bulk");
+  const noteBag = document.querySelector<HTMLElement>("#price-note-bag");
+  if (noteBulk) noteBulk.textContent = priceNote(bulkSlot(), "Bulk");
+  if (noteBag) {
+    const bs = bagSlot();
+    noteBag.textContent = priceNote(bs, "Bags");
+    noteBag.hidden = !bs;
+  }
+  const be = document.querySelector<HTMLElement>("#cost-breakeven");
+  if (be) be.textContent = breakEvenText();
+  renderPineStrawEstimate(totalSqFt);
   renderPrintSheet();
 }
 
@@ -1017,7 +1309,65 @@ document.querySelectorAll<HTMLElement>("[data-brand]").forEach((n) => (n.textCon
 // Ads: src/lib/ads.ts loads AdSense only for visitors who are not active Pro subscribers.
 void setupAds();
 
+// ---------- Units toggle ----------
+const LENGTH_INPUTS = [
+  "#rect-length", "#rect-width", "#circle-diameter", "#tri-base", "#tri-height",
+  "#ring-outer", "#ring-inner", "#border-length", "#border-width", "#border-width-in",
+  "#trap-a", "#trap-b", "#trap-height", "#l-length", "#l-width", "#l-notch-length", "#l-notch-width",
+];
+
+function applyUnitLabels(): void {
+  document.documentElement.dataset.units = units;
+  $$<HTMLElement>('[data-unit-label="len"]').forEach((n) => (n.textContent = lenUnitFor(units)));
+  $$<HTMLElement>('[data-unit-label="area"]').forEach((n) => (n.textContent = areaUnit(units)));
+  $$<HTMLElement>('[data-unit-label="depth"]').forEach((n) => (n.textContent = depthUnit(units)));
+  $$<HTMLButtonElement>(".unit-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.units === units)));
+  // Depth chips keep inch values but show the equivalent in cm when metric.
+  $$<HTMLElement>('#mulch-depth-chips .chip span, #gravel-depth-chips .chip-btn').forEach((n) => {
+    const raw = n.dataset.inchLabel ?? n.textContent ?? "";
+    n.dataset.inchLabel = raw;
+    const inches = Number.parseFloat(raw);
+    if (!Number.isFinite(inches)) return;
+    n.textContent = metric() ? `${plain(inToDisplay(inches, units), 1)} cm` : raw;
+  });
+}
+
+function setUnits(next: UnitSystem): void {
+  if (next === units) return;
+  // Manual dimension inputs hold values in the current units: convert them in place.
+  const from = units;
+  const convert = (sel: string, kind: "len" | "area"): void => {
+    const input = document.querySelector<HTMLInputElement>(sel);
+    if (!input || input.value.trim() === "") return;
+    const v = Number.parseFloat(input.value);
+    if (!Number.isFinite(v)) return;
+    if (kind === "len") {
+      const ft = displayToFt(v, from);
+      input.value = plain(ftToDisplay(ft, next), next === "metric" ? 2 : 2);
+    } else {
+      const sqft = displayToSqft(v, from);
+      input.value = plain(sqftToDisplay(sqft, next), next === "metric" ? 2 : 1);
+    }
+  };
+  LENGTH_INPUTS.forEach((sel) => convert(sel, "len"));
+  convert("#custom-sqft", "area");
+  units = next;
+  saveUnits(units);
+  applyUnitLabels();
+  syncSettingsToInputs();
+  syncPriceInputs();
+  updateManualPreview();
+  trace.refreshLabels();
+  renderAll();
+}
+
+$$<HTMLButtonElement>(".unit-btn").forEach((b) =>
+  b.addEventListener("click", () => setUnits(b.dataset.units === "metric" ? "metric" : "imperial")),
+);
+
 // ---------- Init ----------
+applyUnitLabels();
+syncPriceInputs();
 syncSettingsToInputs();
 readSettingsFromInputs();
 updateManualPreview();

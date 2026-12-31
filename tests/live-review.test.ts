@@ -114,11 +114,19 @@ async function runApi(url: string, env: Record<string, unknown> = {}, method = "
 }
 
 describe("/api host allowlist", () => {
-  it("allows the canonical and www hosts", async () => {
-    for (const host of ["yardworkbuddy.com", "www.yardworkbuddy.com", "WWW.YardWorkBuddy.com"]) {
+  it("allows the canonical host", async () => {
+    for (const host of ["yardworkbuddy.com", "YardWorkBuddy.com"]) {
       const { res, called } = await runApi("https://" + host + "/api/pro/checkout");
       expect(res.status, host).toBe(200);
       expect(called, host).toBe(true);
+    }
+  });
+
+  it("rejects the www host with 403 before the handler (www is redirected to the apex first)", async () => {
+    for (const host of ["www.yardworkbuddy.com", "WWW.YardWorkBuddy.com"]) {
+      const { res, called } = await runApi("https://" + host + "/api/pro/checkout");
+      expect(res.status, host).toBe(403);
+      expect(called, host).toBe(false);
     }
   });
 
